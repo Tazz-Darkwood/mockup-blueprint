@@ -30,7 +30,7 @@ For a site that belongs to a group of people: a club, a volunteer group, a chari
 
 ## What makes it
 
-- The biggest words are a slogan someone in the group would say out loud, the kind painted on a banner. What the page is for goes in the title and a smaller line.
+- The biggest words are a slogan someone in the group would say out loud, the kind painted on a banner. What the page is for goes in the title and a smaller line. It is printed straight on the paper in the fat poster face, in two inks (the ink, then the poster's red), with a brush stroke drawn under the last words and a pencil ring further down (lettering `setting: two-inks`, `marks: pencil`). No blocks behind it and no tilt on the words: the paper turns, the words stay level. Blocks per line are the lantern fair's; one banner is the repair café's.
 - The page is made of one material from the group's real life. Ask what it would pin to a wall and what that is made of (a poster, a sign-up sheet, felt and pins, chalk), and make the ground, the edges and the repeated item from it.
 - The repeated item (an event, a project, a group) is drawn as the object it is off the screen: a notice on a board, a ticket, a seed packet. Each may have its own colour and its own small drawing.
 - Counts and states are shown the way the group would show them by hand: names on a sheet, places ticked off, a FULL stamp. The number is always written in words too.

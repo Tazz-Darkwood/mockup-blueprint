@@ -1,0 +1,11 @@
+{
+  "about": "A button whose edge and fill are drawn by ::before and ::after at the same depth is measured against the fill (::after, painted last), not the edge underneath it.",
+  "steps": [
+    {
+      "run": ["audit", "."],
+      "browser": true,
+      "must": ["a11y/contrast", "Gold words on a gold fill"],
+      "must_not": ["Dark words on a gold fill", "on #3a2a10"]
+    }
+  ]
+}

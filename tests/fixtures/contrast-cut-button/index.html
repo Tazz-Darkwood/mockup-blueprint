@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut buttons</title>
+<style>
+body { margin: 2rem; background: #fff; color: #111; font: 18px/1.5 sans-serif; }
+.btn { position: relative; isolation: isolate; display: inline-block; padding: 0.75rem 1.25rem; background: none; border: 2px solid transparent; color: #1c1406; font-weight: 700; text-decoration: none; }
+.btn::before, .btn::after { content: ""; position: absolute; z-index: -1; }
+.btn::before { inset: -2px; background: #3a2a10; }   /* the edge, drawn underneath */
+.btn::after { inset: 0; background: #f0c060; }      /* the fill, drawn on top of the edge */
+.bad { color: #e9b95c; }
+</style>
+</head>
+<body>
+<main>
+<h1>Cut buttons</h1>
+<p><a class="btn" href="#a">Dark words on a gold fill</a></p>
+<p><a class="btn bad" href="#b">Gold words on a gold fill</a></p>
+</main>
+</body>
+</html>

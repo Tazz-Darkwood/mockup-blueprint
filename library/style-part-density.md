@@ -132,6 +132,8 @@ Two things other parts need from layout are here too. Lettering caps its biggest
 How a band keeps to the page: it stands in from each side by `--edge - --density-band-inset` and pads its content in by `--density-band-inset`. The inset is 0 unless the width is full bleed, which sets it to `--edge`, so the band meets the window and its content still lines up with the page.
 
 ```css assemble
+/* Something hidden stays hidden whatever the parts set its display to: a message waiting for an error, a closed state. */
+[hidden] { display: none !important; }
 /* density's base: steps 1 to 6 (the same in every option), the page as a container, and each band's place */
 & {
   --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem;

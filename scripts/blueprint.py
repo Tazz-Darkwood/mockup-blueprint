@@ -33,7 +33,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 VERSION = 1            # the shape of the context file
-SKILL_VERSION = "0.17.0"
+SKILL_VERSION = "0.17.1"
 VIEWER_NAME = "blueprint-viewer.js"
 VIEWER_SRC = Path(__file__).resolve().parent.parent / "assets" / VIEWER_NAME
 LIBRARY = Path(__file__).resolve().parent.parent / "library"
@@ -3054,6 +3054,7 @@ def style_css(args, entries):
              "   Edit freely: this is a starting point, and the site guide says what was changed and why.",
              "   Hooks it styles: .page, .band, .sheet, .panel, .btn, .btn-main, .field, .tag, .badge, .picture, .deco (data-deco=few|more|most) and plain elements. */", ""]
     missing, fonts, notes, defs, scripts, markup = [], set(), [], [], [], []
+    other_look = ""
     for part in sorted(picks, key=lambda p: PART_ORDER.index(p) if p in PART_ORDER else 99):
         guide = shelf.get(PART_PREFIX + part)
         if not guide:
@@ -3072,6 +3073,14 @@ def style_css(args, entries):
             lines.append(block.rstrip())
         defs += re.findall(r"```html assemble\n(.*?)```", part_section(text, "Base"), re.S)
         scripts += [(f"{part} base", js) for js in re.findall(r"```js assemble\n(.*?)```", part_section(text, "Base"), re.S)]
+        if part == "colour" and isinstance(chosen.get("tone"), str) and "tone" in layers:   # the page's other look: dark for a light page, light for a dark one
+            other = "light" if chosen["tone"] in ("dark", "lamplit") else "dark"
+            other_blocks = assembly_blocks(layers["tone"]["options"].get(other, ""))
+            if other_blocks:
+                other_css = "\n".join(b.rstrip() for b in other_blocks)
+                other_look = re.sub(r"(^|[,\n])\s*&(?=[\s.:\[>~+{])", lambda m: m.group(1) + ':root[data-other-look]', other_css)
+                notes.append(f"the other look ({other} tone) is written under :root[data-other-look]: set that attribute on <html> to show it "
+                             "(the light part's clock does it at night on a light page)")
         for layer, option in chosen.items():
             for one in (option if isinstance(option, list) else [option]):
                 option_text = layers[layer]["options"].get(one, "")
@@ -3086,6 +3095,10 @@ def style_css(args, entries):
                     continue
                 lines.append(f"/* {part} / {layer}: {one} */")
                 lines += [b.rstrip() for b in blocks]
+        lines.append("")
+    if other_look:
+        lines.append("/* ==== the other look: the colour part's other tone, shown when <html> has data-other-look ==== */")
+        lines.append(other_look)
         lines.append("")
     if values:
         lines.append("/* ==== values tuned for this look ==== */")
@@ -3106,8 +3119,9 @@ def style_css(args, entries):
             if not dest.exists():
                 shutil.copy2(src, dest)
             copied.append(ref)
-            for lic in src.parent.glob("*.txt"):   # the licences travel with the fonts
-                if not (dest.parent / lic.name).exists():
+            family = re.sub(r"[^a-z0-9]", "", src.name.split("-latin")[0].lower())
+            for lic in src.parent.glob("OFL-*.txt"):   # the licence travels with its font, and only that font's
+                if re.sub(r"[^a-z0-9]", "", lic.stem[4:].lower()) == family and not (dest.parent / lic.name).exists():
                     shutil.copy2(lic, dest.parent / lic.name)
         else:
             missing.append(f"loads {ref}, which the skill does not have")
@@ -3128,6 +3142,8 @@ def style_css(args, entries):
     print("picks: " + "; ".join(f"{k}: {json.dumps(v)}" for k, v in picks.items()))
     if copied:
         print(f"fonts copied beside it: {', '.join(copied)} (with their licences)")
+    for note in notes:
+        print(note)
     if markup:
         print("MARKUP these picks need on the page (beyond the hooks):")
         merged = {}

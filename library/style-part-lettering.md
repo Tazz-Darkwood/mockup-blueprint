@@ -9,7 +9,7 @@ source: research online (six kinds of source, listed under Sources), the letteri
 
 # Lettering
 
-A part guide. It covers the words as letters: which face is read, which face the headings are in and what is done to it, how big each step is, how labels and headings are cased and spaced, and anything drawn on the words. It is made of five layers, each one decision that switches on its own: **body**, **display**, **scale**, **voice** and **marks**. A site picks a starting point whole, or a starting point with one layer changed, in its own guide and in the blueprint as `project.style.parts`: `{"lettering": "sober-pair"}`, or `{"lettering": {"start": "poster-face", "marks": "pencil"}}`. The pick wins over the feel guide for the lettering only. The general guide's accessibility minimums (contrast, text size, tap size) still hold whatever is picked.
+A part guide. It covers the words as letters: which face is read, which face the headings are in and what is done to it, how big each step is, how labels and headings are cased and spaced, and anything drawn on the words. It is made of six layers, each one decision that switches on its own: **body**, **display**, **setting**, **scale**, **voice** and **marks**. A site picks a starting point whole, or a starting point with one layer changed, in its own guide and in the blueprint as `project.style.parts`: `{"lettering": "sober-pair"}`, or `{"lettering": {"start": "poster-face", "marks": "pencil"}}`. The pick wins over the feel guide for the lettering only. The general guide's accessibility minimums (contrast, text size, tap size) still hold whatever is picked.
 
 **This part owns typefaces, sizes, weights, the type scale, case and letter-spacing** (the owners table in the general guide), and the marks drawn *on words*: a pencil ring round a word, a wavy line under a phrase, a highlighter, a rubber stamp, a handwritten note. A drawn line between sections is the frames part's; a drawn sign on the ground is the background's; an icon is picture style's.
 
@@ -27,7 +27,7 @@ Every option's code is written to be lifted into a site's stylesheet by `bluepri
 | `--measure` | this part | the longest line of reading text, `62ch`. Density decides how wide columns are; inside any column, reading text stops here |
 | `--lettering-read-weight` | this part | the reading weight: 400, and 370 on a dark page (see "On a dark page") |
 
-A page marks up a few things of lettering's own beside the hooks: `.lettering-fig` on the figures that matter (a price, a date, a count), `.lettering-name` on a name set in the display face outside a heading, `.lettering-word` round each word or line of the biggest heading that gets its own block (`display: fat-poster`, `condensed-gothic`), and the marks (`.lettering-ring`, `.lettering-wave`, `.lettering-hl`, `.lettering-stamp`, `.lettering-hand`).
+A page marks up a few things of lettering's own beside the hooks: `.lettering-fig` on the figures that matter (a price, a date, a count), `.lettering-name` on a name set in the display face outside a heading, `.lettering-word` round each word or line of the biggest heading that gets its own block or colour (`setting: blocks`, `banner`, `two-inks`; `display: condensed-gothic`), and the marks (`.lettering-ring`, `.lettering-wave`, `.lettering-hl`, `.lettering-stamp`, `.lettering-hand`).
 
 **Two typefaces at most** (R1: "Most documents can tolerate a second font. Few can tolerate a third"). Body is one, display is the other, or the same one. Marks are drawn, not typed, with one exception (`marks: handwriting`), which counts as a third face and needs the site's own guide to agree. Before adding the second face at all, try the first one's weights, widths and optical sizes (R7).
 
@@ -43,7 +43,7 @@ A page marks up a few things of lettering's own beside the hooks: `.lettering-fi
 <link rel="preload" href="fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 ```
 
-**Licences and subsetting.** Use only faces under the SIL Open Font License. Self-hosting them is allowed (R50: "loading the fonts dynamically as webfonts through CSS @font-face declarations is a much better method"). Cutting glyphs or axes out of a file is modification (R50, 2.6), and a modified file may not keep a **Reserved Font Name**: read the first line of each `OFL.txt`. Of the faces here, Source Sans 3 ('Source'), Pirata One ('Pirata') and Cinzel ('Cinzel') have one: use their files as downloaded. Fontsource's latin files are already cut to the latin block; cutting them further saved only 2 to 9 per cent in the swatch book (Karla 32 to 30 KB, Caveat 75 to 73 KB), so it is not worth it. Cutting axes is: see `display: soft-serif`.
+**Licences and subsetting.** Use only faces under the SIL Open Font License. Self-hosting them is allowed (R50: "loading the fonts dynamically as webfonts through CSS @font-face declarations is a much better method"). Cutting glyphs or axes out of a file is modification (R50, 2.6), and a modified file may not keep a **Reserved Font Name**: read the first line of each `OFL.txt`. Of the faces here, Source Sans 3 ('Source'), Pirata One ('Pirata'), Cinzel ('Cinzel') have one: use their files as downloaded. Fontsource's latin files are already cut to the latin block; cutting them further saved only 2 to 9 per cent in the swatch book (Karla 32 to 30 KB, Caveat 75 to 73 KB), so it is not worth it. Cutting axes is: see `display: soft-serif`.
 
 **On a dark page.** Light letters on a dark ground look heavier and glare ("halation", R10: Lato Regular on dark looks like Semibold on light). So on a dark tone the reading face is set a little lighter, 400 down to 370 (R42 went from 400 to 350), with `--lettering-read-weight`. A face with a grade axis (`GRAD`: Signika, Roboto Flex) can thin its strokes without changing widths, so nothing reflows (R10, R42). One-weight display faces (Caprasimo, Pirata One, Cinzel Decorative) cannot thin: they are set large, where it does not matter.
 
@@ -64,9 +64,9 @@ Start from a starting point (below), then change a layer if the brief asks for i
 | Lively grotesque | Modern, cheerful, a little playful | A game or an app | Artistic; on its own it reads as a template |
 | Artistic | One family with character, pushed very large | A gallery, a studio, an exhibition | Forms-heavy pages |
 | Poster face | A bake-sale poster: fat, soft, loud | Warm; a community hall | Professional |
-| Warm | The poster face with pencil marks on it | A street, a club, volunteers | Professional; a dark painterly lead |
-| Lantern fair | Poster blocks under one lamp at night | A night market, an evening event | Daytime services |
-| Repair cafe | Poster blocks, tracked labels and a stamp | A busy community page | A calm brief |
+| Warm | The poster face printed straight in two inks, with a brush stroke and pencil marks | A street, a club, volunteers | Professional; a dark painterly lead |
+| Lantern fair | Poster letters on a turned block per line, under one lamp at night | A night market, an evening event | Daytime services |
+| Repair cafe | A fat slogan on one cut-paper banner, tracked labels and a stamp | A busy community page | A calm brief |
 | Bladed letters | A record sleeve or painted stall sign | A dark painterly guide; a fair stall | Professional; anything for children |
 | Sorcery | A blackletter name, huge, over a book face | The sorcery guide | Anything bright and official |
 | Chiselled metal | A game's title: carved capitals in metal | A game-interface look | Professional; warm, unless the joke is the point |
@@ -276,37 +276,27 @@ h1 { font-weight: 800; letter-spacing: -0.035em; line-height: 0.98; }
 - Careful: the quietest option with character, and on its own it did not save a page: the first volunteer page used exactly this pair and was called "very plain ... like I made it with a cheap make-your-own-website tool". It is a face, not a signature.
 - Light and dark: the same on both.
 - Personality: playful, friendly
-- Goes with: `lettering: body geometric-sans`; `lettering: voice tracked-capitals`.
+- Goes with: `lettering: body geometric-sans`; `lettering: voice tracked-capitals`; `lettering: setting banner` (the repair café: heavy square letters on one banner).
 - Used on: 2 mockups: a 3D game, the first version of a volunteer page (the one called plain).
 
 #### Fat poster
 - Id: fat-poster
 - Status: draft
-- Looks like: a fat, soft display face set huge, in pale letters on blocks of cut paper turned a degree or two, like a poster in a community hall.
-- Made with: Caprasimo (one weight; it "is based on Fraunces", R35) or Bowlby One (the repair café). The biggest words sit on blocks drawn behind them in the band colours (`::before`, clipped to an uneven outline); only the block is turned, so the letters stay sharp. Each block's shadow follows the light.
-
-- Needs markup: none needed (the biggest heading is one block); to give each word or line its own block, `<h1><span class="lettering-word">Night</span> <span class="lettering-word">market</span></h1>`.
+- Looks like: a fat, soft display face set huge, like the letters on a poster in a community hall or a night-market sign. What lies behind the words (a block to each line, one banner, or the paper itself in two inks) is the setting layer's.
+- Made with: Caprasimo (one weight; it "is based on Fraunces", R35). Of the same kind: Bowlby One, squarer and heavier (a repair café), which a site can take in its place with its own `@font-face`.
 
 ```css assemble
 @font-face { font-family: 'Caprasimo'; src: url('fonts/caprasimo-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-& { --font-display: 'Caprasimo', Georgia, serif; --lettering-cut: polygon(0.6% 2%, 99.4% 0, 100% 97%, 0 100%); }
+& { --font-display: 'Caprasimo', Georgia, serif; }
 :is(h1, h2, h3, .lettering-fig) { font-weight: 400; font-synthesis: none; }
-h1 { font-size: min(var(--text-xxl), 17cqi); line-height: 1; }   /* every block fits its width: the density part makes the box holding an h1 a container, so cqi is that box */
-/* each word or line of the biggest heading on its own turned block: <h1><span class="lettering-word">Night</span> <span class="lettering-word">market</span></h1>;
-   a heading with no words marked is one block */
-:is(h1 .lettering-word, h1:not(:has(.lettering-word))) { position: relative; isolation: isolate; display: block; width: fit-content;
-  padding: 0.04em 0.2em 0.12em; color: var(--on-band); rotate: -2deg; }
-:is(h1 .lettering-word, h1:not(:has(.lettering-word)))::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--band-1);
-  clip-path: var(--lettering-cut);
-  filter: var(--drop-low, drop-shadow(calc(var(--lx, 0) * 2px) calc(var(--ly, 1) * 3px) 0 color-mix(in oklab, var(--shade, rgb(var(--shadow-rgb) / 0.6)) 35%, transparent))); }   /* the light part's low shadow */
-h1 .lettering-word + .lettering-word { margin: -0.06em 0 0 0.5em; rotate: 1.5deg; }
-h1 .lettering-word + .lettering-word::before { background: var(--band-2, var(--band-1)); }
+h1 { font-size: min(var(--text-xxl), 17cqi); line-height: 1; }   /* every line fits its width: the density part makes the box holding an h1 a container, so cqi is that box */
+h3 { font-size: calc(var(--text-m) * 1.25); line-height: 1.1; overflow-wrap: break-word; }   /* a fat face is wide: a heading in a narrow tile stays inside it */
 ```
 
-- Careful: every block must fit its width: cap the size by the box it is in (`min(var(--text-xxl), 17cqi)` inside a container, or `17vw` on the page), and try the longest word at 320 pixels. The turn is a few degrees and never on reading text or fields. `check` reads the block's colour when it measures contrast.
-- Light and dark: **it works on a dark page.** The blocks are the band colours, which the colour part keeps deep and dull on a dark tone, with `--on-band` letters; loud comes from size, not brightness, so poster letters sit under one lamp without becoming the brightest thing (the night market: "Night" on a forest block, "Market" on a tan canvas one, duller than the lantern).
+- Careful: every line must fit its width: cap the size by the box it is in (`min(var(--text-xxl), 17cqi)` inside a container, or `17vw` on the page), and try the longest word at 320 pixels. A fat face is about two thirds of an em a letter, so a small heading in a narrow tile (a stall or a tag 11rem wide) spills out of it at `--text-l` and its letters land on whatever is behind: `h3` comes down to 1.25 times body (about 22px, the night market's own tile headings) and may break inside a long word. One weight: never ask it for bold.
+- Light and dark: the same on both; set on blocks or a banner (`setting`), it keeps `--on-band` letters on the band colours, which the colour part keeps deep and dull on a dark tone, so poster letters sit under one lamp without becoming the brightest thing.
 - Personality: playful, friendly
-- Goes with: `lettering: body hyperlegible`; `lettering: scale dramatic`; `lettering: marks pencil` or `stamp`; the light part's one light, with dull blocks.
+- Goes with: `lettering: body hyperlegible`; `lettering: scale dramatic`; `lettering: setting blocks` or `two-inks`; `lettering: marks pencil` or `stamp`.
 - Used on: 3 mockups: a volunteer sign-up page (the owner: "looks great now, very styled, I love it"), a night market, a repair café (Bowlby One).
 
 #### Condensed gothic
@@ -377,6 +367,104 @@ h1 { font-size: min(var(--text-xxl) * 0.82, 13cqi); padding-left: 0.22em; line-h
 - Personality: dramatic, playful
 - Goes with: `lettering: body humanist-sans` (Signika, Alegreya Sans); `lettering: voice tracked-capitals`; `lettering: scale dramatic`.
 - Used on: 4 looks on 3 mockups: three versions of a game-style joke site and the second look of one.
+
+### Setting
+- Layer: setting
+- Owns: what the biggest heading is set on or in, beyond its face: nothing, a cut-paper block to each line, one banner behind the whole heading, or a second ink and a drawn stroke. Only the `h1`; the colours are the shared band and mark names.
+- Default: plain
+
+The three mockups that set a fat poster face made it look three ways, and the face alone did not say which: the night market stuck each line on its own turned block, the repair café painted its slogan on one red banner, and the volunteer page printed its last line straight on the paper with a squiggle under it. So the setting is its own layer, and works under any display face.
+
+#### Plain
+- Id: plain
+- Status: draft
+- Looks like: the heading's words straight on the page or the sheet, in one ink, with nothing behind them.
+- Made with: nothing.
+
+```css assemble
+/* setting: plain. The biggest heading sits straight on what is behind it, in the colour the page gives it. */
+```
+
+- Careful: with a plain face this is the template's heading; the signature must come from the display face or another part.
+- Light and dark: the same on both.
+- Personality: any
+- Goes with: every display face.
+- Used on: most mockups.
+
+#### Blocks
+- Id: blocks
+- Status: draft
+- Looks like: each line of the biggest heading on its own block of cut paper, in pale letters, the blocks turned a degree or two opposite ways and overlapping a little: words cut out and stuck up one by one.
+- Made with: a block drawn behind each `.lettering-word` (`::before`, clipped to an uneven outline) in `--band-1`, the next in `--band-2`; only the block's box is turned, never the reading text near it; each block's shadow is the light part's low shadow.
+
+- Needs markup: none needed (a heading with no words marked is one block); to give each line its own block, `<h1><span class="lettering-word">Night</span> <span class="lettering-word">market</span></h1>`.
+
+```css assemble
+& { --lettering-cut: polygon(0.6% 2%, 99.4% 0, 100% 97%, 0 100%); }
+/* each word or line of the biggest heading on its own turned block; a heading with no words marked is one block */
+:is(h1 .lettering-word, h1:not(:has(.lettering-word))) { position: relative; isolation: isolate; display: block; width: fit-content;
+  padding: 0.04em 0.2em 0.12em; color: var(--on-band); rotate: -2deg; }
+:is(h1 .lettering-word, h1:not(:has(.lettering-word)))::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--band-1);
+  clip-path: var(--lettering-cut);
+  filter: var(--drop-low, drop-shadow(calc(var(--lx, 0) * 2px) calc(var(--ly, 1) * 3px) 0 color-mix(in oklab, var(--shade, rgb(var(--shadow-rgb) / 0.6)) 35%, transparent))); }   /* the light part's low shadow */
+h1 .lettering-word + .lettering-word { margin: -0.06em 0 0 0.5em; rotate: 1.5deg; }
+h1 .lettering-word + .lettering-word::before { background: var(--band-2, var(--band-1)); }
+```
+
+- Careful: every block must fit its width (the display face caps the size by its box). The turn is a few degrees and never on reading text or fields. `check` reads the block's colour when it measures contrast. Two blocks, three at most: more is a ransom note.
+- Light and dark: **it works on a dark page.** The blocks are the band colours, which the colour part keeps deep and dull on a dark tone, with `--on-band` letters; loud comes from size, not brightness (the night market: "Night" on a forest block, "Market" on a tan canvas one, duller than the lantern).
+- Personality: playful, friendly
+- Goes with: `lettering: display fat-poster`; the light part's one light, with dull blocks.
+- Used on: 2 mockups: a night market ("Night" and "Market" on two turned blocks, every section heading on its own block) and a volunteer sign-up page ("Lend a" and "hand" on felt-blue and red blocks).
+
+#### Banner
+- Id: banner
+- Status: draft
+- Looks like: the whole heading on one banner of cut paper with a ragged edge, the cloth a little crooked and the words level; the second line in a second, bright colour: a slogan painted on a banner across a hall.
+- Made with: one `--band-1` banner behind the `h1` (`::before`, clipped to a ragged outline, turned half a degree), its shadow a hard offset that follows the light (`::after`); the letters `--on-band`, and the second line (the `.lettering-word` after the first) in the page's own ground colour on a light page, so a red banner on a yellow board reads "Don't bin it." in cream and "Bring it." in yellow.
+
+- Needs markup: none needed (the whole heading is one banner); to break it into lines and colour the second, `<h1><span class="lettering-word">Don't bin it.</span> <span class="lettering-word">Bring it.</span></h1>`.
+
+```css assemble
+& { --lettering-banner: polygon(0 3%, 7% 0, 31% 2.5%, 57% 0.4%, 82% 2.2%, 100% 0, 98.7% 33%, 100% 70%, 98.9% 100%, 73% 97.6%, 45% 100%, 18% 97.2%, 0.8% 100%, 1.7% 63%, 0 31%); }
+h1 { position: relative; isolation: isolate; width: fit-content; max-width: 100%; padding: 0.28em 0.42em 0.34em; color: var(--on-band);
+  font-size: min(var(--text-xxl), 13cqi); }   /* the banner's padding takes width: every line still fits its box */
+h1::before, h1::after { content: ""; position: absolute; inset: 0; clip-path: var(--lettering-banner); rotate: -0.5deg; }   /* the cloth turns, the words do not */
+h1::before { z-index: -1; background: var(--band-1); }
+h1::after { z-index: -2; translate: calc(var(--lx, 0) * 3px) calc(var(--ly, 1) * 4px);
+  background: color-mix(in oklab, var(--shade, rgb(var(--shadow-rgb) / 0.6)) 45%, transparent); }   /* a hard shadow, falling with the light */
+h1 .lettering-word { display: block; }
+h1 .lettering-word + .lettering-word { color: light-dark(var(--ground), var(--on-band)); }   /* the second colour: the board's own, painted on the banner */
+```
+
+- Careful: the banner holds the heading only: put the paragraph and buttons on a sheet beside or under it (the repair café's banner also held its first paragraph on a white card, which is a sheet's job). The second colour is the ground's only on a light page and must reach 3 to 1 on `--band-1` at its size (sunflower on brick red is about 4 to 1; a pale cream ground would be more); on a dark page both lines are `--on-band`.
+- Light and dark: on a light page cream and the ground's colour on the banner; on a dark page the banner is the band's deep, dull colour and both lines `--on-band`.
+- Personality: playful, friendly
+- Goes with: `lettering: display quirky-grotesque` or `fat-poster`; `lettering: scale dramatic`; `lettering: voice tracked-capitals`.
+- Used on: 1 mockup: a repair café ("Don't bin it. Bring it." in Bowlby One, about 88px, cream and yellow on one red cut-paper banner). Its rebuild put the second line on a green block of its own, which is `blocks`, and lost the banner.
+
+#### Two inks
+- Id: two-inks
+- Status: draft
+- Looks like: the heading printed straight on the paper, nothing behind it and nothing turned, the first line in the ink and the second in the poster's colour, with a brush stroke drawn under the last words: a screen-printed poster for a street supper or a club.
+- Made with: the second line in `--band-1` (the poster's second ink) and a wavy stroke under the last line in `--mark`, drawn as a CSS mask so it needs no markup. From the warm guide: "the paper turned and the words kept level", and hand-made marks "drawn, not typed".
+
+- Needs markup: none needed (the stroke goes under the whole heading); to set the second line in the second ink with the stroke under it alone, `<h1><span class="lettering-word">Bring a</span> <span class="lettering-word">dish</span></h1>`.
+
+```css assemble
+& { --lettering-brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 14' preserveAspectRatio='none'%3E%3Cpath d='M3 9c22-6 40 3 64-1s38-6 62-2 40 5 64 0 40-6 62-2 28 3 42 1' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E"); }
+h1 .lettering-word { display: block; width: fit-content; }
+h1 .lettering-word + .lettering-word { color: light-dark(var(--band-1), var(--mark)); }   /* the second ink */
+:is(h1 .lettering-word:last-child, h1:not(:has(.lettering-word))) { position: relative; padding-bottom: 0.1em; }
+:is(h1 .lettering-word:last-child, h1:not(:has(.lettering-word)))::after { content: ""; position: absolute; left: 0.04em; right: -0.1em; bottom: 0.06em; height: 0.17em;
+  background: var(--mark); -webkit-mask: var(--lettering-brush) 0 0 / 100% 100% no-repeat; mask: var(--lettering-brush) 0 0 / 100% 100% no-repeat; pointer-events: none; }   /* the drawn stroke */
+```
+
+- Careful: the second ink is a band colour used for words, so it must reach 3 to 1 on the sheet or the ground at its size (the warm reds and greens do on cream; check a pale band); on a dark page it is `--mark` instead, since the dark bands are dull. The stroke is under the biggest heading only, never in running text, where a wavy line reads as a link. No tilt on the words: turn the sheet or the tape instead.
+- Light and dark: on a light page the ink and the band's red, the stroke in pencil brown; on a dark page the page's own letters, pale brass and a pale brass stroke.
+- Personality: friendly, playful
+- Goes with: `lettering: display fat-poster`; `lettering: marks pencil` (a ring round one word further down).
+- Used on: none yet as a pick: the warm guide (a face chosen for the material, "four or more times the body size", hand-made marks drawn); the volunteer page's last line ("at our next event", straight, with a drawn squiggle under it); a fair-stall shop's warm half, whose name was lettered level in one ink.
 
 ### Scale
 - Layer: scale
@@ -570,7 +658,7 @@ h1 .lettering-ring { margin-left: 0.12em; }
 - Careful: a wavy line under words in running text looks like a link ("Underline means link and nothing else", the general guide; R6). Draw it under a heading's phrase, not in a paragraph. One or two rings on a page, not on every heading. The drawing is `aria-hidden`; what it points at must be clear without it.
 - Light and dark: `--mark` is a pencil brown on a light page and a pale brass on a dark one; the strokes are thick enough to show on both.
 - Personality: friendly, playful
-- Goes with: `lettering: display soft-serif` (the hand-marks start); `lettering: display fat-poster`; `lettering: display book-serif` with `lettering: body hyperlegible` (the field journal).
+- Goes with: `lettering: display soft-serif` (the hand-marks start); `lettering: display fat-poster` with `setting two-inks` (the warm start); `lettering: display book-serif` with `lettering: body hyperlegible` (the field journal).
 - Used on: 3 mockups: a volunteer page (a squiggle), a field notebook (wavy underlines, rings round two birds, ringed step numbers, tallies), a soap shop (pen lines).
 
 #### Highlighter
@@ -619,7 +707,7 @@ Bring a bag; <span class="lettering-hl">most stalls take cards</span>, a few tak
 - Careful: a stamp repeats a state; it never carries it alone. Write the state in words where a screen reader reads it ("Saturday is full; Sunday still has room") and hide the stamp (`aria-hidden="true"`). It is small text: 4.5 to 1 against its own ground. The rule round it is lettering's, since it belongs to the word; a frame round a sheet is the frames part's.
 - Light and dark: the stamp keeps the sheet's colour behind it, so its ink reads on both.
 - Personality: playful, friendly
-- Goes with: `lettering: display fat-poster`; `lettering: marks pencil` (a layer may take two: `marks: pencil + stamp`, as the field journal does, and as a volunteer page did).
+- Goes with: `lettering: display fat-poster`; `lettering: setting banner` (the repair café); `lettering: marks pencil` (a layer may take two: `marks: pencil + stamp`, as the field journal does, and as a volunteer page did).
 - Used on: 4 mockups: a volunteer page and a field notebook (FULL), two versions of a shop.
 
 #### Handwriting
@@ -654,133 +742,133 @@ Bring a bag; <span class="lettering-hl">most stalls take cards</span>, a few tak
 
 ### Sober pair
 - Id: sober-pair
-- Picks: body: humanist-sans; display: book-serif; scale: classic; voice: sentence-case; marks: none
+- Picks: body: humanist-sans; display: book-serif; setting: plain; scale: classic; voice: sentence-case; marks: none
 - Personality: serious, calm
 - Looks like: a readable book serif for headings, figures and the owner's words, over a plain sans. Nothing is done to the letters.
 - Used on: a private tutor's site and an observatory (Newsreader 600 over Source Sans 3).
 
 ### Professional
 - Id: professional
-- Picks: body: humanist-sans; display: book-serif; scale: gentle; voice: sentence-case; marks: none
+- Picks: body: humanist-sans; display: book-serif; setting: plain; scale: gentle; voice: sentence-case; marks: none
 - Personality: serious, calm
 - Looks like: the sober pair, quieter: the biggest heading just three times body, every other heading well under. Even and exact.
 - Used on: the professional guide ("One or two sober families; headings about three times body size at most"; 50 to 65px against 16 to 20px on the education sites studied).
 
 ### Civic
 - Id: civic
-- Picks: body: hyperlegible; display: one-family; scale: gentle; voice: sentence-case; marks: none
+- Picks: body: hyperlegible; display: one-family; setting: plain; scale: gentle; voice: sentence-case; marks: none
 - Personality: serious, friendly
 - Looks like: one plain face for everything, headings bold, sizes calm, every heading and button in sentence case: a council page anyone can read on a bus. It carries one template tell (headings in the reading face) on purpose; the page's signature comes from another part.
 - Used on: GOV.UK's one family and sentence case (R14, R15), the BDA's style guide (R37); no mockup yet.
 
 ### Almanac plate
 - Id: almanac-plate
-- Picks: body: humanist-sans; display: book-serif; scale: classic; voice: tracked-capitals; marks: none
+- Picks: body: humanist-sans; display: book-serif; setting: plain; scale: classic; voice: tracked-capitals; marks: none
 - Personality: calm, serious
 - Looks like: a printed almanac: every figure that matters (times, dates, prices) in the book serif, small tracked labels over them, the name a little bigger than the rest.
 - Used on: an observatory mockup (Newsreader for the name, headings and every time and date; the name at 3.6 times body).
 
 ### Soft serif
 - Id: soft-serif
-- Picks: body: grotesque; display: soft-serif; scale: classic; voice: sentence-case; marks: none
+- Picks: body: grotesque; display: soft-serif; setting: plain; scale: classic; voice: sentence-case; marks: none
 - Personality: friendly, calm
 - Looks like: a soft, round serif for headings and names over a plain grotesque: friendly and careful at once.
 - Used on: a one-person soap shop (Young Serif over Karla) and a poetry site (Fraunces over Literata).
 
 ### Catalogue of glazes
 - Id: catalogue-of-glazes
-- Picks: body: grotesque; display: soft-serif; scale: classic; voice: italic-accents; marks: none
+- Picks: body: grotesque; display: soft-serif; setting: plain; scale: classic; voice: italic-accents; marks: none
 - Personality: calm
 - Looks like: the soft serif set light and slow, its soft axis full on, half the heading turned into italic, over a quiet grotesque. Spare and unhurried.
 - Used on: a quiet gallery of pots (Fraunces at 340, SOFT 100, opsz 144, italic for the second half of the heading, over Hanken Grotesk).
 
 ### Hand marks
 - Id: hand-marks
-- Picks: body: grotesque; display: soft-serif; scale: classic; voice: sentence-case; marks: pencil
+- Picks: body: grotesque; display: soft-serif; setting: plain; scale: classic; voice: sentence-case; marks: pencil
 - Personality: friendly, playful
 - Looks like: the soft serif with pencil on it: a ring round a word in the heading, a wavy line under a phrase. The old option of this name had no faces of its own; these are the ones its swatch always showed.
 - Used on: a volunteer page (the squiggle), a soap shop, and a field notebook, whose maker asked for exactly this default.
 
 ### Field journal
 - Id: field-journal
-- Picks: body: hyperlegible; display: book-serif; scale: classic; voice: sentence-case; marks: pencil + stamp
+- Picks: body: hyperlegible; display: book-serif; setting: plain; scale: classic; voice: sentence-case; marks: pencil + stamp
 - Personality: calm, friendly
 - Looks like: a naturalist's notebook: plain, clear print for reading outdoors, bold serif headings, pencil rings, wavy lines and tallies in robin rust, and a FULL stamp on the walk that is full.
 - Used on: a field-notebook mockup (Alegreya 700 and 800 over Atkinson Hyperlegible Next; wavy underlines, rings round two birds, ringed step numbers, tallies, a FULL stamp).
 
 ### Lively grotesque
 - Id: lively-grotesque
-- Picks: body: geometric-sans; display: quirky-grotesque; scale: classic; voice: tracked-capitals; marks: none
+- Picks: body: geometric-sans; display: quirky-grotesque; setting: plain; scale: classic; voice: tracked-capitals; marks: none
 - Personality: playful, friendly
 - Looks like: a heavy sans with quirks for headings and the name, over a round modern sans, with tracked capitals for labels. It is a face, not a signature.
 - Used on: a 3D game and the first version of a volunteer page (Bricolage Grotesque over Figtree); the second was called plain.
 
 ### Artistic
 - Id: artistic
-- Picks: body: book-serif; display: one-family; scale: dramatic; voice: sentence-case; marks: none
+- Picks: body: book-serif; display: one-family; setting: plain; scale: dramatic; voice: sentence-case; marks: none
 - Personality: dramatic, calm
 - Looks like: one family with character carrying the whole site, its heaviest weight pushed to many times the body size at the top of the first page.
 - Used on: the artistic guide ("One family with character carrying the whole site", 5 of 7 sites; the largest text 3 to 5 times body on 4 of 7); no mockup yet.
 
 ### Poster face
 - Id: poster-face
-- Picks: body: hyperlegible; display: fat-poster; scale: dramatic; voice: sentence-case; marks: none
+- Picks: body: hyperlegible; display: fat-poster; setting: blocks; scale: dramatic; voice: sentence-case; marks: none
 - Personality: playful, friendly
 - Looks like: fat, soft letters set huge on cut-paper blocks turned a degree or two, over a face drawn to be easy to read: a poster in a community hall.
 - Used on: a volunteer sign-up page (Caprasimo over Atkinson Hyperlegible Next; "looks great now, very styled, I love it").
 
 ### Warm
 - Id: warm
-- Picks: body: hyperlegible; display: fat-poster; scale: dramatic; voice: sentence-case; marks: pencil
+- Picks: body: hyperlegible; display: fat-poster; setting: two-inks; scale: dramatic; voice: sentence-case; marks: pencil
 - Personality: friendly, playful
-- Looks like: the poster face with pencil marks on it: the headline far bigger than a template would make it, words someone would say, a ring round one of them.
+- Looks like: the poster face printed straight on the paper in two inks, a brush stroke under the last words and a pencil ring further down: the headline far bigger than a template would make it, words someone would say, the hand showing in the marks rather than in blocks.
 - Used on: the warm guide (a display face chosen for the material, "four or more times the body size", hand-made marks drawn, not typed); a volunteer page and a repair café, both with warm leading.
 
 ### Lantern fair
 - Id: lantern-fair
-- Picks: body: hyperlegible; display: fat-poster; scale: dramatic; voice: tracked-capitals; marks: none
+- Picks: body: hyperlegible; display: fat-poster; setting: blocks; scale: dramatic; voice: tracked-capitals; marks: none
 - Personality: playful, dramatic
-- Looks like: poster letters on dull blocks under one lamp at night, tracked capitals in the navigation, a reading face that survives a phone in the dark.
-- Used on: a night-market mockup ("Night" and "Market" on two turned blocks; every section heading on its own block; navigation in capitals at 0.08em).
+- Looks like: poster letters on dull blocks, one block to each line, turned opposite ways under one lamp at night; small headings in the stall tiles kept small enough to stay inside them; tracked capitals in the navigation; a reading face that survives a phone in the dark.
+- Used on: a night-market mockup ("Night" and "Market" on two turned blocks; every section heading on its own block; tile headings at about 22px; navigation in capitals at 0.08em).
 
 ### Repair cafe
 - Id: repair-cafe
-- Picks: body: hyperlegible; display: fat-poster; scale: dramatic; voice: tracked-capitals; marks: stamp
+- Picks: body: hyperlegible; display: quirky-grotesque; setting: banner; scale: dramatic; voice: tracked-capitals; marks: stamp
 - Personality: playful, friendly
-- Looks like: a cut-card slogan ("Toss it? No way!") on blocks, tag labels in spaced capitals, and a rubber stamp on the sheet that is full.
-- Used on: a repair-café mockup (Bowlby One over Atkinson Hyperlegible Next; tag labels uppercase at 0.1em; a 5.5rem slogan).
+- Looks like: a slogan ("Don't bin it. Bring it.") in a heavy, square sans on one red cut-paper banner, level, its second line in the board's yellow; tag labels in spaced capitals; a rubber stamp on the sheet that is full. Not the soft poster face: the repair café's letters were square-shouldered, so the heavy grotesque stands in for its Bowlby One.
+- Used on: a repair-café mockup (Bowlby One over Atkinson Hyperlegible Next; tag labels uppercase at 0.1em; a 5.5rem slogan on one banner).
 
 ### Bladed letters
 - Id: bladed-letters
-- Picks: body: book-serif; display: bladed; scale: classic; voice: sentence-case; marks: none
+- Picks: body: book-serif; display: bladed; setting: plain; scale: classic; voice: sentence-case; marks: none
 - Personality: dramatic
 - Looks like: a blackletter name and section titles with a hard offset, over a sturdy book face: a painted stall sign or a record sleeve.
 - Used on: two versions of a shop (New Rocker over Alegreya; Pirata One over Alegreya) and one side of a game-style site.
 
 ### Sorcery
 - Id: sorcery
-- Picks: body: book-serif; display: bladed; scale: dramatic; voice: sentence-case; marks: none
+- Picks: body: book-serif; display: bladed; setting: plain; scale: dramatic; voice: sentence-case; marks: none
 - Personality: dramatic
 - Looks like: a blackletter name, huge, pale brass on a dark wall, over a book face for everything read: the title on an old book's cover.
 - Used on: the sorcery guide ("Lettering with blades in it for names and titles only; a plain face for everything that is read"); a dark painterly joke site (Grenze Gotisch 600 over Vollkorn, up to 88px).
 
 ### Chiselled metal
 - Id: chiselled-metal
-- Picks: body: humanist-sans; display: chiselled; scale: classic; voice: tracked-capitals; marks: none
+- Picks: body: humanist-sans; display: chiselled; setting: plain; scale: classic; voice: tracked-capitals; marks: none
 - Personality: dramatic, playful
 - Looks like: flared, carved capitals in metal with an edge and a drop, over a friendly sans, like a game's title screen.
 - Used on: three versions of a game-style joke site (Cinzel Decorative over Signika; Marcellus over Alegreya Sans).
 
 ### Gilded dark
 - Id: gilded-dark
-- Picks: body: humanist-sans; display: chiselled; scale: dramatic; voice: tracked-capitals; marks: none
+- Picks: body: humanist-sans; display: chiselled; setting: plain; scale: dramatic; voice: tracked-capitals; marks: none
 - Personality: dramatic, playful
 - Looks like: the chiselled title bigger, gold on dark panels, with white tracked labels: a game interface. Its gold is the colour part's `--metal`.
 - Used on: the gilded dark (game-interface) guide ("names and headings in a flared or chiselled serif, in gold with a dark edge"; labels white); a game-style joke site in both its looks.
 
 ## Swatch book
 
-`tests/parts/lettering.html` shows every option of every layer, then every starting point, each on a light page and on a dark one side by side; open it in a browser to choose by eye. Every swatch holds the same things: a label, a heading in the display face, a sheet with a subheading, a paragraph in the reading face, a figure and a button. An option is shown with the partners it is usually paired with (named in the line at the top of each swatch), not with faces it fights; the marks are all shown over the soft serif. The scale swatches show the five steps as a ladder with their sizes at 320 and 1240 pixels. It stands in for two values other parts hand over: the light part's direction (top left) and `--dark`, which the colour part does not set yet. Its test checks, beside every swatch being drawn on both pages: that all 14 faces load from `fonts/`, that Fraunces's SOFT and optical size, Newsreader's weight and League Gothic's width really change the letters (and that the pinned italic does not), that no reading text is under 16px, and the heading rule at the window's width. It writes the layer classes short (`display-fat-poster` for `lettering-display-fat-poster`). It is built by `tests/parts/source/lettering.py` from `lettering-template.html` beside it; run `python3 lettering.py ../lettering.html` there to rebuild it. The page is 67 KB and its fonts 545 KB (14 files); where each came from, with its licence and size, is in `tests/parts/fonts/SOURCES.txt`.
+`tests/parts/lettering.html` shows every option of every layer, then every starting point, each on a light page and on a dark one side by side; open it in a browser to choose by eye. Every swatch holds the same things: a label, a heading in the display face, a sheet with a subheading, a paragraph in the reading face, a figure and a button. An option is shown with the partners it is usually paired with (named in the line at the top of each swatch), not with faces it fights; the marks are all shown over the soft serif. The setting swatches show each setting under the face it is usually set in. The scale swatches show the five steps as a ladder with their sizes at 320 and 1240 pixels. It stands in for two values other parts hand over: the light part's direction (top left) and `--dark`, which the colour part does not set yet. Its test checks, beside every swatch being drawn on both pages: that all 14 faces load from `fonts/`, that Fraunces's SOFT and optical size, Newsreader's weight and League Gothic's width really change the letters (and that the pinned italic does not), that no reading text is under 16px, and the heading rule at the window's width. It writes the layer classes short (`display-fat-poster` for `lettering-display-fat-poster`). It is built by `tests/parts/source/lettering.py` from `lettering-template.html` beside it; run `python3 lettering.py ../lettering.html` there to rebuild it. The page is 75 KB and its fonts 545 KB (14 files); where each came from, with its licence and size, is in `tests/parts/fonts/SOURCES.txt`.
 
 ## Not covered yet
 

@@ -551,6 +551,11 @@ function paintSky() {
     const { day, dusk } = lightAt(hourOf(el.dataset.t) ?? asked ?? now.getHours() + now.getMinutes() / 60, rise, set);
     el.style.setProperty('--light-day', day.toFixed(3));
     el.style.setProperty('--light-dusk', dusk.toFixed(3));
+    // At night a light page turns to its other look (the colour part's dark tone, which 'style css' writes under
+    // [data-other-look]); a page that is dark already stays as it is.
+    if (el === document.documentElement && (el.hasAttribute('data-other-look') || getComputedStyle(el).getPropertyValue('--dark').trim() !== '1')) {
+      el.toggleAttribute('data-other-look', day < 0.15);
+    }
   }
 }
 document.getElementById('clock')?.addEventListener('input', paintSky);

@@ -641,3 +641,13 @@ Four parts-only mockups came out as distinct as any hand-made style, so the owne
 4. `style css` writes a site's starter stylesheet from its picks: each option's code, written to be lifted out (shared hooks, names after the part, who draws on which layer), in the owners' order, with fonts and licences copied and the SVG pieces and scripts in `parts.js`. Asked for after two rebuilds from recipes, whose builders copied 40 to 300 lines by hand and met clashes between parts. Every recipe builds onto `library/tests/parts/specimen.html`, and a test keeps it so.
 5. Found on the way and fixed: the contrast check skipped colours written in `oklch()`; `audit` measured words while an entrance animation was still running; the viewer scrolled smoothly for people who ask for less motion; `try --strips` stopped with an error when a page came out shorter than it measured; a recipe check crashed and wrote 22 copies of itself to the problem log.
 6. Not done: `audit` reports false contrast on a button whose fill is drawn by a pseudo-element; a sky that turns the page dark at night needs both tones in the stylesheet, which `style css` does not write yet; warm, lantern fair and repair café share one poster lettering start and look alike at the top of the specimen.
+
+## Version 0.17.1: the first remakes from recipes (2026-10-07)
+- Status: fixed, except where said
+- Kind: script, check, library
+
+1. `audit` measured a cut button's words against its edge (`::before`) instead of its fill (`::after`, painted later at the same depth), and called readable buttons unreadable. Layers at the same depth are now taken in painting order.
+2. `style css` writes the colour part's other tone under `:root[data-other-look]`; the light part's clock sets it at night on a light page, so a sky-by-the-clock site turns to night by itself.
+3. Warm, lantern fair and repair café had the same top. Lettering has a new layer, setting (plain, blocks, banner, two inks), and each recipe now has its own.
+4. The parts' display rules showed every element marked `hidden` (error messages on load); density's base now keeps `[hidden]` hidden. `style css` copies only the licences of the fonts it copies.
+5. Not done yet: the five remakes (tutor, haiku, volunteer, wizard, game page) found about thirty smaller problems in parts and recipes (band colours by counting, plain buttons left browser grey, soft text on tinted papers, a second look `style css` cannot build, and more). They are listed for the next round.

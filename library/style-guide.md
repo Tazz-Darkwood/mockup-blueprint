@@ -154,6 +154,8 @@ So a fine-paper sheet under "no frames" has no border, and when torn paper and p
 
 Motion may animate any of these layers (an `animation` or `transition`, nothing else) without owning them: the lamp breathes on light's layer. `.page` and `.band` are never stacking layers (no `isolation`, `z-index`, `filter` or `transform`), or light's layers could not sit between a band and its sheets. `style check` flags a part that draws on another's layer, and a stacking layer on `.page` or `.band`.
 
+**The other look.** `style css` also writes the colour part's other tone (dark for a light page, light for a dark or lamplit one) under `:root[data-other-look]`, since every other colour pick already carries its values for every tone. Setting that attribute on `<html>` shows it: a dark-mode switch, or the light part's clock, which sets it at night on a light page.
+
 **Markup an option needs** beyond the hooks (a sign, an ornament, a texture span) is written on a `- Needs markup:` line in the option; `style css` lists those for the picks, so the builder knows what to add to the page.
 
 **Scripts** an option needs (a clock that turns the sky) go in a block fenced ` ```js assemble `; `style css` writes them, with the SVG pieces, into `parts.js` beside the stylesheet, which works from a page opened from a folder.

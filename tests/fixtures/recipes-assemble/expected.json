@@ -1,5 +1,5 @@
 {
-  "about": "Every recipe gives a complete starter stylesheet (style css): no picked option lacks its assembly code; a blueprint that changes a recipe's light and lettering builds from both, and the fonts it loads are copied beside it.",
+  "about": "Every recipe gives a complete starter stylesheet (style css): no picked option lacks its assembly code; a blueprint that changes a recipe's light and lettering builds from both, and the fonts it loads are copied beside it. The colour part's other tone is written under [data-other-look] (dark for a light page, light for a dark one).",
   "steps": [
     {
       "run": [
@@ -11,7 +11,8 @@
         "almanac-plate/parts.css"
       ],
       "must": [
-        "from recipe almanac-plate"
+        "from recipe almanac-plate",
+        "the other look (dark tone) is written under :root[data-other-look]"
       ],
       "must_not": [
         "NOT IN IT",
@@ -173,7 +174,8 @@
         "sorcery/parts.css"
       ],
       "must": [
-        "from recipe sorcery"
+        "from recipe sorcery",
+        "the other look (light tone)"
       ],
       "must_not": [
         "NOT IN IT",

@@ -116,27 +116,28 @@ var __bpMeasure = (function () {
       var ps = getComputedStyle(child);
       if (ps.display === 'none' || ps.visibility === 'hidden' || (ps.position !== 'absolute' && ps.position !== 'fixed') || parseFloat(ps.opacity) === 0) return;
       if ([ps.top, ps.right, ps.bottom, ps.left].some(function (side) { return !(parseFloat(side) <= 0.5); })) return;
-      if (ps.backgroundImage !== 'none') { found.push({ z: -1, c: null }); return; }
+      if (ps.backgroundImage !== 'none') { found.push({ z: -1, o: 0, c: null }); return; }
       var c = rgba(ps.backgroundColor);
       if (!c || c[3] === 0) return;
       if (parseFloat(ps.opacity) < 1) c = [c[0], c[1], c[2], c[3] * parseFloat(ps.opacity)];
-      found.push({ z: -1, c: c });
+      found.push({ z: -1, o: 0, c: c });
     });
-    ['::before', '::after'].forEach(function (which) {
+    ['::before', '::after'].forEach(function (which, order) {
       var ps = getComputedStyle(el, which);
       if (!ps || ps.content === 'none' || ps.display === 'none' || ps.position !== 'absolute') return;
       var z = parseInt(ps.zIndex, 10), see = parseFloat(ps.opacity);
       if (see === 0 || [ps.top, ps.right, ps.bottom, ps.left].some(function (side) { return !(parseFloat(side) <= 0.5); })) return;
       // A texture laid over the whole box (grain, stains, a darkened edge) changes what the words sit on whether it is
       // drawn below them or blended over them: the colour cannot be known from the styles.
-      if (ps.backgroundImage !== 'none') { found.push({ z: -1, c: null }); return; }
+      if (ps.backgroundImage !== 'none') { found.push({ z: -1, o: order + 1, c: null }); return; }
       if (!(z < 0)) return;
       var c = rgba(ps.backgroundColor);
       if (!c || c[3] === 0) return;
       if (see < 1) c = [c[0], c[1], c[2], c[3] * see];
-      found.push({ z: z, c: c });
+      found.push({ z: z, o: order + 1, c: c });
     });
-    found.sort(function (a, b) { return b.z - a.z; });
+    // Nearest the words first: the higher z-index, and at the same z-index ::after (painted last), then ::before, then a child.
+    found.sort(function (a, b) { return b.z - a.z || b.o - a.o; });
     var out = [];
     for (var i = 0; i < found.length; i++) {
       if (!found[i].c) return null;
