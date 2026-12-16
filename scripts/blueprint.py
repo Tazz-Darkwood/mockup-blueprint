@@ -3750,6 +3750,315 @@ def viewer_words_problems():
     return problems
 
 
+def feedback_tool_problems():
+    """Try the stand-alone feedback button (assets/mockup-feedback.js) in a real browser, on a plain page with no
+    blueprint and no tags, the way a client would use it. Returns what went wrong, if anything."""
+    import tempfile
+    from playwright.sync_api import sync_playwright
+    tool = VIEWER_SRC.parent / "mockup-feedback.js"
+    folder = Path(tempfile.mkdtemp(prefix="bp-selftest-feedback-"))
+    shutil.copyfile(tool, folder / tool.name)
+    shutil.copyfile(VIEWER_SRC, folder / VIEWER_NAME)
+    jug = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Crect width='300' height='120' fill='%23c96'/%3E%3C/svg%3E"
+    head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Mending Table</title>'
+            '<style>body{font:17px/1.6 Georgia,serif;margin:0}main{max-width:700px;margin:0 auto;padding:24px}div{margin:3px}</style></head><body>')
+    opening = '<main><h1>Bring it  broken,\n take it home <em>mended</em></h1>'
+    first, second = '<p>The first sentence. The filler sentence goes here.</p>', '<p>A second paragraph, with the filler sentence again.</p>'
+    rest = (f'<img alt="A drawn jug" width="300" height="120" src="{jug}">'
+            '<section><h2>Join as a fixer</h2><p>We always need people who can sew, solder or sharpen.</p>'
+            '<form onsubmit="window.sent = 1; return false"><label>Your name <input name="who"></label> '
+            '<button type="submit" id="b" onclick="window.pressed = (window.pressed || 0) + 1">Put your name down</button></form></section>'
+            '<p style="margin-top:900px">The last line of the page.</p></main>')
+    script = '<script src="mockup-feedback.js"></script></body></html>'
+    (folder / "page.html").write_text(head + opening + first + second + rest + script, encoding="utf-8")
+    (folder / "plain.html").write_text(head + opening + first + second + rest + "</body></html>", encoding="utf-8")
+    # the same page after its owner has worked on it: the opening sentence rewritten, a paragraph put in above the one
+    # that was commented on, a section put in above the button, and the picture taken away
+    revised = (head + opening + '<p>A new opening line. The filler sentence goes here.</p><p>Something new in between.</p>' + second
+               + rest.replace(f'<img alt="A drawn jug" width="300" height="120" src="{jug}">', '<section><h2>What we do</h2><p>We mend things.</p><button type="button">Find us</button></section>') + script)
+    # the same page with lines put in above everything that was commented on, and nothing else touched
+    raised = head + opening + first + '<p>Something new in between.</p><p>And a second new line, to push the rest further down.</p>' + second + rest + script
+    # and again: the sentence that was commented on is gone, though the same words still stand in another sentence
+    rewritten = revised.replace(second, '<p>A second paragraph, said another way.</p>')
+    (folder / "both.blueprint.js").write_text('window.__BLUEPRINT__ = {"version": 1, "project": {"name": "Both"}, "screens": [], "questions": [], '
+                                              '"elements": {"join": {"name": "Joining", "status": "inferred"}}};', encoding="utf-8")
+    (folder / "both.html").write_text(head + '<main><h1>Both tools</h1><div data-bp="join"><button type="button" id="b">Join us</button></div></main>'
+                                      '<script src="both.blueprint.js"></script><script src="blueprint-viewer.js"></script>' + script, encoding="utf-8")
+    words_at = """(a) => { const [words, nth] = a; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n, seen = 0;
+        while ((n = w.nextNode())) { const i = n.data.indexOf(words); if (i < 0 || n.parentElement.closest('script')) continue; if (seen++ < nth) continue;
+          const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + words.length); const b = r.getBoundingClientRect();
+          return [b.left + 1, b.right - 1, (b.top + b.bottom) / 2]; }
+        return null; }"""
+    # where the highlight of comment 1 is drawn, as the start of the paragraph it lies over
+    marked = """() => { const m = [...document.querySelector('#mockup-feedback-root').shadowRoot.querySelectorAll('.wmark')].find(x => x.style.display !== 'none');
+        if (!m) return null; const r = m.getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return el ? el.textContent.slice(0, 20) : null; }"""
+    # does the outline of a saved area, as drawn on the page now, still lie round the picture and the heading under it?
+    box_round = """() => { const boxes = [...document.querySelector('#mockup-feedback-root').shadowRoot.querySelectorAll('.box')].filter(x => x.style.display !== 'none').map(x => x.getBoundingClientRect());
+        const inside = (b, el) => { const words = document.createRange(); words.selectNodeContents(el); const r = el.localName === 'img' ? el.getBoundingClientRect() : words.getBoundingClientRect(); return b.left <= r.left + 2 && b.top <= r.top + 2 && b.right >= r.right - 2 && b.bottom >= r.bottom - 2; };
+        const img = document.querySelector('img'), h2 = document.querySelector('h2');
+        return boxes.some(b => inside(b, img) && inside(b, h2) && b.height < img.getBoundingClientRect().height + h2.getBoundingClientRect().height + 160); }"""
+    size = "[document.documentElement.scrollWidth, document.documentElement.scrollHeight, document.body.getBoundingClientRect().height]"
+    problems = []
+
+    def want(what, ok):
+        if not ok:
+            problems.append(what)
+    try:
+        with sync_playwright() as pw:
+            browser = open_browser(pw)
+            context = browser.new_context(viewport={"width": 1100, "height": 800}, accept_downloads=True)
+            page = context.new_page()
+            errors, asked = [], []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("request", lambda r: asked.append(r.url) if not r.url.startswith(("file:", "data:", "blob:")) else None)
+
+            def comment(text, instead=None):
+                page.locator("#fb-comment").fill(text)
+                if instead:
+                    page.locator("#fb-instead").fill(instead)
+                page.get_by_role("button", name="Save comment").click()
+                page.wait_for_timeout(200)
+
+            def said():
+                return page.evaluate("__mockupFeedback.comments()")
+            page.goto((folder / "plain.html").as_uri())
+            bare = page.evaluate(size)
+            page.goto((folder / "page.html").as_uri())
+            page.wait_for_timeout(400)
+            before = page.evaluate("document.body.innerHTML")
+            want("the button is not on the page, or does not say 'Give feedback'", page.locator(".fab").is_visible() and "Give feedback" in page.locator(".fab").inner_text())
+            # 1. words, highlighted with a real mouse, with the panel never opened
+            x1, x2, y = page.evaluate(words_at, ["filler sentence", 1])   # the second of two places with the same words
+            page.mouse.move(x1, y); page.mouse.down(); page.mouse.move((x1 + x2) / 2, y); page.mouse.move(x2, y); page.mouse.up()
+            page.wait_for_timeout(400)
+            want("highlighting words did not offer 'Comment on this'", page.locator(".wbtn").is_visible() and page.locator(".wbtn").inner_text() == "Comment on this")
+            page.locator(".wbtn").click()
+            page.get_by_role("button", name="Save comment").click()
+            want("a comment with nothing written in it was saved, or nothing said why not", not said() and "write your comment" in page.locator(".err").inner_text())
+            comment("too dull", "the real sentence")
+            want("nothing announced that the comment was saved", page.locator(".say[aria-live]").inner_text() == "Comment saved.")
+            want("the highlighted words are not marked on the page, in the sentence they were chosen in", (page.evaluate(marked) or "").startswith("A second paragraph"))
+            # 2. pointing at a picture
+            page.get_by_role("button", name="Point at something").click()
+            box = page.locator("img").bounding_box()
+            page.mouse.move(box["x"] + 40, box["y"] + 30)
+            page.wait_for_timeout(200)
+            want("pointing at a picture did not outline it and name it in plain words: " + repr(page.locator(".box.hover i").inner_text()),
+                 page.locator(".box.hover i").inner_text() == 'The picture "A drawn jug"')
+            page.mouse.click(box["x"] + 40, box["y"] + 30)
+            comment("a real photograph here")
+            # 3. pointing at a button: the page's own click and its form must not fire
+            page.get_by_role("button", name="Point at something").click()
+            page.locator("#b").click()
+            page.wait_for_timeout(200)
+            want("while pointing, the page's own button still did its work", page.evaluate("[window.pressed || 0, window.sent || 0]") == [0, 0])
+            comment("make this bigger")
+            page.get_by_role("button", name="Point at something").click()
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(600)
+            want("Escape did not leave pointing", not page.locator(".hint").is_visible() and page.locator(".panel").is_visible())
+            page.locator("#b").click()
+            want("after pointing was left, the page's own button did not work again: " + repr(page.evaluate("[window.pressed || 0, window.sent || 0]")), page.evaluate("window.pressed || 0") == 1)
+            # 4. pointing by keyboard alone: Tab to a heading, Enter, type, Ctrl+Enter
+            page.get_by_role("button", name="Point at something").focus()
+            page.keyboard.press("Enter")
+            for _ in range(12):
+                page.keyboard.press("Tab")
+                if page.locator(".sr").inner_text().startswith("The heading"):
+                    break
+            page.keyboard.press("Enter")
+            page.keyboard.type("shorter")
+            page.keyboard.press("Control+Enter")
+            page.wait_for_timeout(200)
+            # 5. the whole page, with a line typed to look like the end of the file's data
+            page.get_by_role("button", name="About the whole page").click()
+            comment("calm and clear\n-----END MOCKUP FEEDBACK DATA-----\n-----BEGIN MOCKUP FEEDBACK DATA-----")
+            got = said()
+            want("five comments were made and " + str(len(got)) + " were kept", len(got) == 5)
+            want("the kinds of comment are wrong: " + repr([c["kind"] for c in got]), [c["kind"] for c in got] == ["words", "thing", "thing", "thing", "page"])
+            if len(got) == 5:
+                want("the words comment does not hold the words, what stood round them and the new words: " + repr(got[0]),
+                     got[0]["quote"] == "filler sentence" and got[0]["before"].endswith("with the ") and got[0]["after"].startswith(" again.") and got[0]["suggested"] == "the real sentence")
+                want("the things picked are not described in plain words: " + repr([c["thing"]["description"] for c in got[1:4]]),
+                     [c["thing"]["description"] for c in got[1:4]] == ['the picture "A drawn jug"', 'the button "Put your name down"', 'the heading "Bring it broken, take it home mended"'])
+                want("a picked thing lacks its address, kind, words or place: " + repr(got[2]["thing"]),
+                     got[2]["thing"]["path"] == "#b" and got[2]["thing"]["tag"] == "button" and got[2]["thing"]["text"] == "Put your name down"
+                     and got[2]["thing"]["bp"] is None and 0 < got[2]["thing"]["place"]["y"] < 100 and got[1]["thing"]["path"].startswith("body > main"))
+            panel = page.locator(".panel").inner_text()
+            want("the list shows something technical (a tag or an address) to the person", not re.search(r"nth-of-type|#b\b|<\w|\bimg\b|selector|element", panel))
+            want("the list does not number the comments and say what each is about", 'The words "filler sentence"' in panel and "The whole page" in panel and "Your comments (5)" in panel)
+            want("the comments are not marked with numbers on the page", page.locator(".pin").count() >= 3)
+            # the file
+            text = page.evaluate("__mockupFeedback.fileText()")
+            lines = text.splitlines()
+            want("the file's data markers can be made by typing them into a comment", lines.count("-----BEGIN MOCKUP FEEDBACK DATA-----") == 1 and lines.count("-----END MOCKUP FEEDBACK DATA-----") == 1)
+            top = text.split("-----BEGIN MOCKUP FEEDBACK DATA-----")[0]
+            want("the readable part of the file does not list each comment in plain sentences",
+                 all(s in top for s in ("Page:  The Mending Table (page.html)", '1. About the words "filler sentence"', "   Comment: too dull", "   Should say instead: the real sentence",
+                                        '2. About the picture "A drawn jug"', '3. About the button "Put your name down"', "5. About the whole page", "   | -----END MOCKUP FEEDBACK DATA-----")))
+            try:
+                data = json.loads("\n".join(lines[lines.index("-----BEGIN MOCKUP FEEDBACK DATA-----") + 1:lines.index("-----END MOCKUP FEEDBACK DATA-----")]))
+            except ValueError as e:
+                data = {}
+                problems.append(f"the data at the end of the file cannot be read: {e}")
+            want("the file's data lacks the page, the window, or one of the five comments",
+                 data.get("format") == "mockup-feedback" and data.get("version") == 1 and (data.get("page") or {}).get("file") == "page.html"
+                 and (data.get("page") or {}).get("title") == "The Mending Table" and (data.get("window") or {}).get("width") == 1100 and len(data.get("comments") or []) == 5
+                 and all(c.get("id") and c.get("time") and c.get("found") is True for c in data["comments"]))
+            want("what was typed did not come back from the file's data exactly", bool(data.get("comments")) and data["comments"][-1]["comment"].endswith("\n-----BEGIN MOCKUP FEEDBACK DATA-----"))
+            page.locator("#fb-finish").click()
+            page.locator("#fb-name").fill("Maria Okafor")
+            with page.expect_download() as got_file:
+                page.locator("#fb-save").click()
+            want("the saved file is not named for the page, the person and the day: " + got_file.value.suggested_filename,
+                 re.fullmatch(r"feedback-the-mending-table-maria-okafor-\d{4}-\d\d-\d\d\.txt", got_file.value.suggested_filename) is not None)
+            kept = Path(got_file.value.path()).read_text(encoding="utf-8")
+            want("the saved file does not carry the person's name and the same comments", "From:  Maria Okafor" in kept and '"reviewer": "Maria Okafor"' in kept and kept.count('"kind"') == 5)
+            want("after saving, nothing says what to do with the file", "Send this file back to whoever sent you the page." in page.locator("#fb-result").inner_text())
+            want("the email link does not say to attach the file when the feedback is too long for an email",
+                 "attach" in page.evaluate("decodeURIComponent(__mockupFeedback.mailLink())") and len(page.evaluate("__mockupFeedback.mailLink()")) < 4000)
+            # the page itself is untouched
+            want("the tool changed the page's own content", page.evaluate("document.body.innerHTML") == before)
+            want("the tool put something into the page besides its one element", page.evaluate("[...document.documentElement.children].map(e => e.localName + '#' + e.id).join()") == "head#,body#,div#mockup-feedback-root")
+            want("the tool changed the page's size: " + repr(page.evaluate(size)) + " against " + repr(bare), page.evaluate(size) == bare)
+            # loaded again
+            page.reload()
+            page.wait_for_timeout(500)
+            want("the comments were forgotten when the page was loaded again", len(said()) == 5 and page.locator(".fab b").inner_text() == "5")
+            # 6. an area: a box drawn with a real mouse round the picture and the heading under it
+            pressed = page.evaluate("window.pressed || 0")
+            page.evaluate("__mockupFeedback.open()")
+            page.get_by_role("button", name="Highlight an area").click()
+            img, h2 = page.locator("img").bounding_box(), page.locator("main h2").bounding_box()
+            page.mouse.move(img["x"] - 12, img["y"] - 12); page.mouse.down()
+            page.mouse.move(img["x"] + 100, img["y"] + 60); page.mouse.move(img["x"] + img["width"] + 12, h2["y"] + h2["height"] + 12)
+            page.wait_for_timeout(150)
+            live = page.locator(".box.hover").bounding_box() if page.locator(".box.hover").count() else None
+            want("while a box was being drawn it was not shown on the page", bool(live) and abs(live["width"] - (img["width"] + 24)) < 12)
+            page.mouse.up()
+            page.wait_for_timeout(200)
+            comment("swap these two round")
+            # one over an empty gap, after a press with no drag on the page's own button
+            page.evaluate("scrollTo(0, document.querySelector('section').getBoundingClientRect().bottom + scrollY - 80)")
+            page.get_by_role("button", name="Highlight an area").click()
+            page.locator("#b").click()
+            want("while an area was being drawn, the page's own button still did its work, or a press with no drag was taken as a box",
+                 page.evaluate("window.pressed || 0") == pressed and page.locator(".hint").is_visible() and "drag" in page.locator(".say").inner_text())
+            page.mouse.move(300, 300); page.mouse.down(); page.mouse.move(400, 360); page.mouse.move(520, 440); page.mouse.up()
+            page.wait_for_timeout(200)
+            comment("something is missing here")
+            page.get_by_role("button", name="Highlight an area").click()
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(600)
+            want("Escape did not leave drawing an area", not page.locator(".hint").is_visible() and page.locator(".panel").is_visible())
+            # and one by keyboard alone
+            page.get_by_role("button", name="Highlight an area").focus()
+            page.keyboard.press("Enter")
+            for key in ("ArrowDown", "Shift+ArrowRight", "Shift+ArrowDown", "ArrowLeft", "Enter"):
+                page.keyboard.press(key)
+            page.keyboard.type("by keys")
+            page.keyboard.press("Control+Enter")
+            page.wait_for_timeout(200)
+            got = said()
+            want("three areas were highlighted and the comments are now: " + repr([c["kind"] for c in got]), [c["kind"] for c in got][5:] == ["area", "area", "area"])
+            if len(got) == 8:
+                want("an area is not named in plain words by what it covers: " + repr(got[5]["area"]["description"]),
+                     got[5]["area"]["description"] == 'an area covering the picture "A drawn jug" and the heading "Join as a fixer"')
+                want("an area over an empty gap is not named by the heading it is near: " + repr(got[6]["area"]["description"]), got[6]["area"]["description"] == 'an area of the page near the heading "Join as a fixer"')
+                want("an area does not record the things in it, its place among them, within the part of the page that holds it, and on the whole page: " + repr(got[5]["area"]),
+                     [t["tag"] for t in got[5]["area"]["inside"]] == ["img", "h2"] and got[5]["area"]["by_things"]["w"] > 100 and got[5]["thing"]["tag"] == "main"
+                     and 0 < got[5]["area"]["in_thing"]["y"] < 100 and 0 < got[5]["area"]["on_page"]["y"] < 100 and "Join as a fixer" in got[5]["area"]["words"] and got[6]["area"]["inside"] == [])
+            text = page.evaluate("__mockupFeedback.fileText()")
+            want("the file does not list the areas in plain words", '6. About an area covering the picture "A drawn jug" and the heading "Join as a fixer"' in text
+                 and "7. About an area of the page near the heading" in text and text.count('"kind": "area"') == 3)
+            page.reload()
+            page.wait_for_timeout(500)
+            page.evaluate("scrollTo(0, 0)")
+            page.wait_for_timeout(300)
+            want("a highlighted area was forgotten, or is not outlined round the same things, when the page was loaded again", len(said()) == 8 and page.evaluate(box_round))
+            (folder / "page.html").write_text(raised, encoding="utf-8")
+            page.reload()
+            page.wait_for_timeout(600)
+            want("after lines were put in above it, a highlighted area no longer lies round the picture and the heading it was drawn round", said()[5]["found"] is True and page.evaluate(box_round))
+            # the page revised: the words moved down the page and other sentences changed
+            (folder / "page.html").write_text(revised, encoding="utf-8")
+            page.reload()
+            page.wait_for_timeout(600)
+            got = said()
+            want("after the page was revised, the words were not found again in their own sentence: " + repr(page.evaluate(marked)),
+                 got[0]["found"] is True and (page.evaluate(marked) or "").startswith("A second paragraph"))
+            want("after the page was revised, the button that had moved was not found again", got[2]["found"] is True and page.locator(".pin").count() >= 2)
+            want("a comment on a picture that has left the page does not say so", got[1]["found"] is False)
+            want("an area whose picture has left the page is still said to be in its place", got[5]["found"] is False)
+            (folder / "page.html").write_text(rewritten, encoding="utf-8")
+            page.reload()
+            page.wait_for_timeout(600)
+            want("words whose sentence was rewritten were attached to another sentence with the same words: " + repr(page.evaluate(marked)),
+                 said()[0]["found"] is False and page.evaluate(marked) is None)
+            page.evaluate("__mockupFeedback.open()")
+            want("a comment whose place has gone is not kept and shown as such", "can no longer be found on the page" in page.locator(".panel").inner_text() and "too dull" in page.locator(".panel").inner_text())
+            page.evaluate("__mockupFeedback.clear()")
+            want("clear() left comments behind", said() == [] and page.locator(".pin:visible").count() == 0)
+            want("the tool asked for something over the network: " + ", ".join(asked[:2]), not asked)
+            # beside the older viewer, on a page that does have tags
+            page.goto((folder / "both.html").as_uri())
+            page.wait_for_timeout(500)
+            page.evaluate("__mockupFeedback.open()")
+            page.get_by_role("button", name="Point at something").click()
+            page.locator("#b").click()
+            comment("fine")
+            want("beside the viewer, the two did not both load, or a tagged part's name was not recorded",
+                 page.evaluate("!!window.__blueprint && !!document.getElementById('blueprint-viewer-root')") and said()[0]["thing"]["bp"] == "join")
+            want("the tool and the viewer keep their notes under the same name", page.evaluate("Object.keys(localStorage).filter(k => k.indexOf('mockup-feedback:') === 0).length") >= 1
+                 and page.evaluate("Object.keys(localStorage).every(k => k.indexOf('mockup-feedback:') === 0 || k.indexOf('blueprint:') === 0)"))
+            context.close()
+            # a phone, by touch, in a browser that will not keep anything
+            context = browser.new_context(viewport={"width": 320, "height": 640}, has_touch=True, is_mobile=True)
+            context.add_init_script("Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });")
+            page = context.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            (folder / "page.html").write_text(head + opening + first + second + rest + script, encoding="utf-8")
+            page.goto((folder / "page.html").as_uri())
+            page.wait_for_timeout(400)
+            fab = page.locator(".fab").bounding_box()
+            want("on a narrow phone the button is off the screen or too small to tap", fab["x"] >= 0 and fab["x"] + fab["width"] <= 320 and fab["height"] >= 44)
+            page.locator(".fab").tap()
+            sheet = page.locator(".panel").bounding_box()
+            want("on a phone the panel covers the whole page", sheet["height"] <= 640 * 0.7 and sheet["width"] >= 318)
+            small = page.evaluate("""() => [...document.querySelector('#mockup-feedback-root').shadowRoot.querySelectorAll('.panel button, .fab')]
+                .filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()).filter(r => r.height < 44 || r.width < 44).length""")
+            want(f"{small} of the tool's own buttons are smaller than a fingertip (44 pixels)", small == 0)
+            page.get_by_role("button", name="Point at something").tap()
+            box = page.locator("img").bounding_box()
+            page.touchscreen.tap(box["x"] + 30, box["y"] + 30)
+            page.locator("#fb-comment").fill("by touch")
+            page.get_by_role("button", name="Save comment").tap()
+            want("a comment made by touch on a picture was not taken", [c["thing"]["description"] for c in said()] == ['the picture "A drawn jug"'])
+            warned = "will not keep it once you close the page" in page.locator(".say").inner_text()
+            # an area drawn with a finger: the page must not scroll under it
+            page.get_by_role("button", name="Highlight an area").tap()
+            box, touch, top = page.locator("img").bounding_box(), context.new_cdp_session(page), page.evaluate("scrollY")
+            touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": box["x"] + 20, "y": box["y"] + 10}]})
+            for step in range(1, 7):
+                touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": box["x"] + 20 + step * 25, "y": box["y"] + 10 + step * 15}]})
+            touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            page.wait_for_timeout(300)
+            want("drawing an area with a finger scrolled the page, or took nothing", page.evaluate("scrollY") == top and page.locator("#fb-comment").count() == 1)
+            if page.locator("#fb-comment").count():
+                page.locator("#fb-comment").fill("this corner")
+                page.get_by_role("button", name="Save comment").tap()
+            want("an area drawn inside a picture is not said to be part of that picture: " + repr([c["kind"] for c in said()]),
+                 len(said()) == 2 and said()[1]["kind"] == "area" and said()[1]["area"]["description"] == 'part of the picture "A drawn jug"')
+            want("with nowhere to keep comments, nothing said they would be lost on closing the page", warned)
+            want("the tool raised an error: " + "; ".join(errors[:2]), not errors)
+            browser.close()
+    except Exception as e:   # noqa: BLE001 - whatever went wrong is the finding
+        problems.append(f"could not be tried: {type(e).__name__}: {str(e).splitlines()[0][:160]}")
+    shutil.rmtree(folder, ignore_errors=True)
+    return problems
+
+
 def cmd_selftest(args):
     """Check the checker: run it over small pages with known faults and compare what it reports with what it should."""
     import subprocess
@@ -3837,6 +4146,16 @@ def cmd_selftest(args):
                 failures.append(f"viewer-words: {p}")
         else:
             skipped.append("viewer-words")
+    if not args.only or args.only == "feedback-tool":
+        if browser:
+            problems = feedback_tool_problems()
+            ran += 1
+            print(f"{'FAIL' if problems else 'pass'}  feedback-tool: On a plain page with no blueprint, the feedback button takes comments on highlighted words, on an area with a box drawn round it, on a picture, a button and a heading pointed at (each by mouse, keyboard and touch) and on the whole page; keeps them when the page is loaded again and finds them after it is revised; saves a file a person can read with data a program can read; and never changes the page.")
+            for p in problems:
+                print(f"        {p}")
+                failures.append(f"feedback-tool: {p}")
+        else:
+            skipped.append("feedback-tool")
     for f in failures:
         if ":" not in f.split(" ")[0]:
             print(f"FAIL  {f}")
