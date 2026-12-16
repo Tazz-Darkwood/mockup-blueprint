@@ -1,4 +1,4 @@
-/* mockup-feedback 1
+/* mockup-feedback 2
    A "Give feedback" button for any web page. The person looking at the page can highlight words, draw a box
    round any area, point at a picture, button or section, or comment on the whole page; then save a feedback
    file and send it back.
@@ -15,17 +15,75 @@
      <meta name="mockup-feedback-version" content="...">  which revision of the page this is
      <meta name="mockup-feedback-email" content="...">    where the Email button should send to
 
+   ON A WORKING WEBSITE (see references/feedback-on-a-live-site.md). Put these on the script tag:
+     data-feedback="invited"        the tool does nothing at all (no button, no listeners) until a person opens
+                                    a link ending ?feedback=on (or #feedback=on). That browser then keeps the
+                                    button on every page of the site until they press "Stop giving feedback".
+                                    The word is taken out of the address bar straight away.
+     data-feedback="on"             the same, but shown to everyone: for a test copy of a site.
+     data-feedback-key="word"       the link must then end ?feedback=word. A courtesy gate, NOT security:
+                                    this script and the word are public to anyone who reads the page's source.
+     data-feedback-site="name"      keep this site's comments apart from another site at the same address.
+     data-feedback-keep-query       the part of an address after "?" names the page here (it is left out
+                                    of every recorded address otherwise).
+     data-feedback-email="a@b.c"    where the Email button should send to.
+   Comments are then kept for the whole site, each with the page it was made on; the panel lists the other
+   pages' comments as links, and one feedback file covers every page. Pages that change without loading
+   again (single-page apps) are noticed. On any page, and in every mode, the tool never reads what has been
+   typed into a field, a text box or an editable area, nor anything inside an element marked
+   data-feedback-private.
+   It runs no code from text (no eval), sets no inline handlers and never writes page text as HTML. Its
+   styles go into its shadow root as a constructed stylesheet, which a Content-Security-Policy does not
+   block. A browser too old for that gets a <style> element, which needs style-src 'unsafe-inline' or the
+   page's nonce on the script tag.
+
    The feedback file is plain text for a person, then the same thing as JSON for a program, between the
    lines "-----BEGIN MOCKUP FEEDBACK DATA-----" and "-----END MOCKUP FEEDBACK DATA-----". Each of those is
    a whole line by itself and can occur once only: nothing a person types can produce one. A comment's
    "kind" is words, thing, area or page ("area" was added after the first version-1 files: a reader that
    does not know it can still use the comment's "thing", which is the part of the page the box lies in).
+   A file made on a website says "version": 2 and holds a "pages" list; each comment names its page's path.
 
    For tests and other tools: window.__mockupFeedback (see the end of this file).
    Review tooling only. It is not part of the design; do not port it to the real build. */
 (function () {
   'use strict';
   if (window.__mockupFeedback) return;
+
+  // ---------------------------------------------------------------- how it was put on the page
+  // Read from the script tag, or from window.__mockupFeedbackSetup when there is no tag (the bookmark).
+  var me = document.currentScript || null, setup = null;
+  try { setup = window.__mockupFeedbackSetup || null; if (setup) delete window.__mockupFeedbackSetup; } catch (e) { setup = null; }
+  function opt(name) {
+    var v = setup && typeof setup === 'object' && typeof setup[name || 'mode'] === 'string' ? setup[name || 'mode'] : null;
+    if (v == null && me && me.getAttribute) v = me.getAttribute('data-feedback' + (name ? '-' + name : ''));
+    return v == null ? null : String(v).trim();
+  }
+  var MODE = (opt('') || '').toLowerCase();
+  var INVITED = MODE === 'invited', BOOKMARK = MODE === 'bookmark', SITE = INVITED || BOOKMARK || MODE === 'on' || MODE === 'site';
+  var SITE_NAME = SITE ? (opt('site') || '').slice(0, 80) : '', KEEP_QUERY = SITE && opt('keep-query') != null;
+  var WORD = opt('key') || 'on', FLAG = 'mockup-feedback:on' + (SITE_NAME ? ':' + SITE_NAME : ''), GOTO = 'mockup-feedback:goto';
+  // An address without the word that switches the tool on, so the word is not copied around with a link.
+  function unasked(part) { return part.replace(/([?&#])feedback=[^&#]*&?/, '$1').replace(/[?&#]$/, '').replace(/([?#])&/, '$1'); }
+  // Was this browser asked to give feedback: by the link just opened, or by one opened here before?
+  function invited() {
+    var m = /[?&#]feedback=([^&#]*)/.exec(location.search + location.hash), got = null, on = false;
+    try { got = m ? decodeURIComponent(m[1]) : null; } catch (e) { got = null; }
+    try {
+      if (got === WORD) localStorage.setItem(FLAG, WORD);
+      else if (got === 'off') localStorage.removeItem(FLAG);
+      on = localStorage.getItem(FLAG) === WORD;
+    } catch (e) { on = got === WORD; }   // a browser that keeps nothing: on for this one page
+    if (got === WORD || got === 'off') {
+      try { history.replaceState(history.state, '', location.pathname + unasked(location.search) + unasked(location.hash)); } catch (e) { /* the address stays as it was */ }
+    }
+    return on;
+  }
+  // Not invited: stop here, having drawn nothing, kept nothing and listened to nothing.
+  if (INVITED && !invited()) return;
+  // Everything listened to on the page is noted, so "Stop giving feedback" can take all of it away again.
+  var heard = [], timer = null, watcher = null;
+  function listen(target, type, fn, how) { target.addEventListener(type, fn, how); heard.push([target, type, fn, how]); }
 
   var VERSION = 1;
   var BEGIN = '-----BEGIN MOCKUP FEEDBACK DATA-----', END = '-----END MOCKUP FEEDBACK DATA-----';
@@ -79,9 +137,30 @@
   // ---------------------------------------------------------------- what page this is, and what is kept
 
   var FILE = 'index.html';
-  try { FILE = decodeURIComponent(location.pathname.split('/').pop() || 'index.html'); } catch (e) { /* an odd address: keep the default */ }
+  function fileNow() { try { FILE = decodeURIComponent(location.pathname.split('/').pop() || 'index.html'); } catch (e) { /* an odd address: keep the last one */ } }
+  fileNow();
   function pageTitle() { return tidy(document.title) || FILE; }
   var PAGE_ID = '', KEY = '', NAME_KEY = 'mockup-feedback:name';
+
+  // On a website: which page of the site this is. The path only. What follows "?" is left out unless the site
+  // says it names the page, and what follows "#" counts only when it is a route ("#/orders"), not a place on a page.
+  var WEB = /^https?:$/.test(location.protocol), ROOT = location.protocol + '//' + location.host, PAGE = null;
+  function pathNow() {
+    var p = location.pathname || '/', hash = location.hash;
+    if (WEB) p = p.replace(/\/index\.html?$/i, '/');
+    if (KEEP_QUERY) p += unasked(location.search);
+    if (/^#[\/!]/.test(hash)) p += KEEP_QUERY ? unasked(hash) : hash.split('?')[0];
+    return p.slice(0, 600);
+  }
+  function pageRecord() {
+    return { path: pathNow(), title: pageTitle().slice(0, 200), id: meta('mockup-feedback-id').slice(0, 300), file: FILE.slice(0, 200), revision: meta('mockup-feedback-version').slice(0, 100) };
+  }
+  function cleanPage(p) {
+    if (!p || typeof p !== 'object' || !/^\/(?!\/)[^\\\s]*$/.test(str(p.path, 600))) return null;   // a path on this site, never another site's address
+    return { path: str(p.path, 600), title: str(p.title, 200), id: str(p.id, 300), file: str(p.file, 200), revision: str(p.revision, 100) };
+  }
+  function here(c) { return !SITE || (!!c.page && !!PAGE && c.page.path === PAGE.path); }
+  function addressOf(p) { return WEB ? ROOT + p.path : ''; }
 
   var comments = [];        // {id, kind: 'words' | 'thing' | 'area' | 'page', quote, area, before, after, thing, comment, suggested, time, edited, width}
   var reviewer = '';
@@ -116,14 +195,18 @@
     if (c.kind === 'words' && !str(c.quote, MOST_WORDS)) return null;
     var thing = cleanThing(c.thing), area = c.kind === 'area' ? cleanArea(c.area) : null;
     if ((c.kind === 'thing' && !thing) || (c.kind === 'area' && !area)) return null;
-    return { area: area, id: str(c.id, 60) || newId(), kind: c.kind, quote: c.kind === 'words' ? str(c.quote, MOST_WORDS) : '',
+    var out = { area: area, id: str(c.id, 60) || newId(), kind: c.kind, quote: c.kind === 'words' ? str(c.quote, MOST_WORDS) : '',
       before: c.kind === 'words' ? str(c.before, 64) : '', after: c.kind === 'words' ? str(c.after, 64) : '',
       thing: c.kind === 'page' ? null : thing, comment: str(c.comment, MOST_TYPED), suggested: str(c.suggested, MOST_TYPED),
       time: str(c.time, 40), edited: str(c.edited, 40), width: +c.width || 0 };
+    // on a website: the page it was made on, and whether its place was still there when that page was last seen
+    if (SITE) { out.page = cleanPage(c.page) || PAGE || pageRecord(); out.ok = c.ok !== false; }
+    return out;
   }
   function restore() {
-    PAGE_ID = meta('mockup-feedback-id') || (FILE + ' | ' + pageTitle());
-    KEY = 'mockup-feedback:' + PAGE_ID;
+    PAGE = pageRecord();
+    PAGE_ID = SITE ? PAGE.path : meta('mockup-feedback-id') || (FILE + ' | ' + pageTitle());
+    KEY = SITE ? 'mockup-feedback::site' + (SITE_NAME ? ':' + SITE_NAME : '') : 'mockup-feedback:' + PAGE_ID;
     try {
       // a first write tells us now, not at the first comment, whether this browser will keep anything
       localStorage.setItem('mockup-feedback:probe', '1');
@@ -136,6 +219,34 @@
     } catch (e) { comments = []; }
     reviewer = str(readStore(NAME_KEY) || '', 80);
   }
+  // The page shown has become another page of the site without loading again.
+  function pageChanged() {
+    fileNow();
+    PAGE = pageRecord(); PAGE_ID = PAGE.path;
+    pageText = null; epoch++;
+    ui.sel = null;
+    seekStart();
+    if (ui.open && ui.view === 'edit') sync(); else render();   // a comment being written is left alone
+  }
+  function checkPage() { if (SITE && PAGE && pathNow() !== PAGE.path) pageChanged(); }
+  function soon() { setTimeout(checkPage, 0); setTimeout(checkPage, 300); }
+  // Arriving from "On other pages": show the comment that was asked for, once its place has loaded.
+  var seek = null;
+  function seekStart() {
+    var id = null;
+    try { id = sessionStorage.getItem(GOTO); if (id) sessionStorage.removeItem(GOTO); } catch (e) { id = null; }
+    if (id) seek = { id: id, until: Date.now() + 6000 };
+  }
+  function foundNow(c) { return c.kind === 'page' || (c.kind === 'words' ? !!locate(c) : c.kind === 'area' ? areaBox(c).sure : !!findThing(c.thing)); }
+  function seekStep() {
+    if (!seek) return;
+    var late = Date.now() > seek.until, c = comments.filter(function (x) { return x.id === seek.id; })[0];
+    if (!c || !here(c)) { if (late) seek = null; return; }
+    if (!late && (document.readyState !== 'complete' || !foundNow(c))) return;   // content that arrives late: look again shortly
+    seek = null;
+    ui.open = true; ui.view = 'list'; ui.mode = null;
+    showPlace(c);
+  }
   function persist() {
     writeStore(KEY, JSON.stringify({ v: VERSION, side: ui.side, comments: comments.map(cleanComment) }));
   }
@@ -145,6 +256,15 @@
   // Taken from blueprint-viewer.js, where it is tested: a comment on words remembers the words and a little
   // of what stands before and after them, and finds them again from that after the page has changed.
 
+  // Never read: code, anything a person has typed or chosen (a text box, a list of choices, an editable area),
+  // and anything the site has marked private.
+  var EDITABLE = '[contenteditable]:not([contenteditable="false"])', PRIVATE = '[data-feedback-private]';
+  var UNREAD = 'script, style, noscript, template, textarea, select, ' + EDITABLE + ', ' + PRIVATE;
+  function privateOf(el) {
+    var p = el && el.closest ? el.closest(PRIVATE) : null;
+    while (p && p.parentElement && p.parentElement.closest(PRIVATE)) p = p.parentElement.closest(PRIVATE);
+    return p;
+  }
   var INLINE = /^(A|ABBR|B|BDI|BDO|BIG|CITE|CODE|DATA|DFN|EM|FONT|I|KBD|MARK|Q|S|SAMP|SMALL|SPAN|STRONG|SUB|SUP|TIME|TT|U|VAR|WBR)$/;
   function blockOf(el) {
     while (el && el !== document.body && INLINE.test(el.tagName)) el = el.parentElement;
@@ -158,7 +278,7 @@
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
     while ((node = walker.nextNode())) {
       var parent = node.parentElement;
-      if (!parent || parent.closest('script, style, noscript, template, textarea')) continue;
+      if (!parent || parent.closest(UNREAD)) continue;
       var block = blockOf(parent);
       if (block !== lastBlock && text && text.charAt(text.length - 1) !== ' ') { text += ' '; at.push([node, 0]); }
       lastBlock = block;
@@ -250,13 +370,15 @@
     if (t && t.nodeType !== 1) t = t.parentElement;
     if (!t || t === host || !document.documentElement.contains(t)) return null;
     if (t === document.documentElement) return document.body;
-    var el = t.closest(BUTTONISH);
+    var el = privateOf(t);
+    if (el) return el;   // a private part is one thing, whatever is inside it
+    el = t.closest(BUTTONISH);
     if (el) return el;
     for (var n = t; n && n !== document.body; n = n.parentElement) if (n.localName.indexOf('-') > 0 && CUSTOM.test(n.localName)) return n;
     el = t.closest('picture, svg, video, canvas, [role=img]');
     if (el) { while (el.parentElement && el.parentElement.closest('picture, svg, [role=img]')) el = el.parentElement.closest('picture, svg, [role=img]'); return el; }
     if (t.localName === 'img') return t;
-    el = t.closest('a[href], [role=link], ' + FIELDISH);
+    el = t.closest('a[href], [role=link], ' + FIELDISH + ', ' + EDITABLE);
     return el || blockOf(t) || document.body;
   }
   // The words of a thing as a person reads them: a space where one line or block ends and the next begins (a
@@ -266,7 +388,7 @@
     var out = '', last = null, node, walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
     while (out.length < 400 && (node = walker.nextNode())) {
       var parent = node.parentElement, block = parent;
-      if (parent.closest('select, textarea, script, style, noscript, template')) continue;
+      if (parent.closest(UNREAD)) continue;
       // the nearest thing round these words that the page lays out as a block of its own, whatever its tag: a
       // span the styles put on its own line, or one item of a row, is as much a break as a paragraph
       while (block !== el && block.parentElement && /^inline$|^contents$|^ruby/.test(getComputedStyle(block).display)) block = block.parentElement;
@@ -276,11 +398,12 @@
     }
     return tidy(out);
   }
-  function isField(el) { return /^(input|select|textarea)$/.test(el.localName) && !/^(submit|button|reset)$/i.test(el.getAttribute('type') || ''); }
+  function isField(el) { return (/^(input|select|textarea)$/.test(el.localName) && !/^(submit|button|reset)$/i.test(el.getAttribute('type') || '')) || el.matches(EDITABLE); }
   // The name a person would know a thing by. Never what has been typed into a field.
   function nameOf(el) {
+    if (el.matches(PRIVATE)) return '';
     var tag = el.localName, t = el.getAttribute('aria-label') || '', by = el.getAttribute('aria-labelledby');
-    if (!t && by) t = by.split(/\s+/).map(function (id) { var x = document.getElementById(id); return x ? x.textContent : ''; }).join(' ');
+    if (!t && by) t = by.split(/\s+/).map(function (id) { var x = document.getElementById(id); return x ? wordsOf(x) : ''; }).join(' ');
     if (t) return tidy(t);
     if (isField(el)) {
       var lab = el.labels && el.labels[0];
@@ -316,6 +439,7 @@
       return a + (head ? ' under the heading "' + clip(head, 40) + '"' : '');
     }
     if (el === document.body) return 'an empty part of the page';
+    if (el.matches(PRIVATE)) return 'a private part of the page';
     if (el.matches(BUTTONISH) || (tag.indexOf('-') > 0 && /-(button|copy-button|tab|menu-item|dropdown-item|toggle)$/.test(tag))) return say('the button', 'a button with no words on it');
     if (PICTURE.test(tag) || role === 'img') return tag === 'video' ? say('the video', 'a video') : say('the picture', 'a picture');
     if (tag === 'a' || role === 'link') return say('the link', 'a link with no words on it');
@@ -397,8 +521,7 @@
   // set here, and marked important, so that nothing in the page's own styles can move or size the tool's one element
   host.style.cssText = 'all:initial !important;position:fixed !important;top:0 !important;left:0 !important;width:0 !important;height:0 !important;z-index:2147483600 !important';
   var root = host.attachShadow({ mode: 'open' });
-  var css = document.createElement('style');
-  css.textContent = [
+  var cssText = [
     '*{box-sizing:border-box}',
     '.ui{--bg:#fff;--fg:#16181d;--soft:#f1f3f6;--line:#d5d9e0;--edge:#6b7280;--muted:#4b5563;--go:#1d4ed8;--go-fg:#fff;--note:#fff4e0;--note-fg:#6b3005;--done:#e6f5ea;--done-fg:#14532d;--quote:#fffbeb;' +
       'font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);text-align:left}',
@@ -439,6 +562,9 @@
     '.item.sel{border-color:var(--go);box-shadow:0 0 0 2px var(--go)}',
     '.about{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 0;border:0;background:none;text-align:left;font-weight:600}',
     '.about span:last-child{text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}',
+    'a.about{color:inherit;text-decoration:none}',
+    'h4{margin:14px 0 6px;font-size:15px;font-weight:700;overflow-wrap:anywhere}',
+    '.stop{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}',
     '.num{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:#b45309;color:#fff;font-size:14px;font-weight:700;line-height:28px;text-align:center}',
     '.said{white-space:pre-wrap}',
     '.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}',
@@ -521,7 +647,16 @@
   var sayBox = h('div', { class: 'say', role: 'status', 'aria-live': 'polite' });
   var srBox = h('div', { class: 'sr', role: 'status', 'aria-live': 'polite' });   // spoken, not shown: what is outlined while pointing by keyboard
   var ui_ = h('div', { class: 'ui' }, fab, panel, hint, wbtn, pins, layer, sayBox, srBox);
-  root.appendChild(css);
+  // The styles go in as a constructed stylesheet: a site's Content-Security-Policy has no say over those. An older
+  // browser gets a <style> element instead, carrying the page's nonce when the script tag was given one.
+  var styled = false;
+  try { var sheet = new CSSStyleSheet(); sheet.replaceSync(cssText); root.adoptedStyleSheets = [sheet]; styled = true; } catch (e) { styled = false; }
+  if (!styled) {
+    var css = document.createElement('style');
+    if (me && me.nonce) css.setAttribute('nonce', me.nonce);
+    css.textContent = cssText;
+    root.appendChild(css);
+  }
   root.appendChild(ui_);
 
   var sayTimer = null;
@@ -568,6 +703,7 @@
     var list = comments.concat(ui.draft && !ui.draft.id && ui.view === 'edit' && ui.open ? [ui.draft] : []);
     list.forEach(function (c, i) {
       var saved = i < comments.length, chosen = !saved || c === flashing || (ui.open && !ui.mode && c.id === ui.sel), at = null;
+      if (saved && (!here(c) || churn.off)) return;
       if (c.kind === 'words') {
         var range = locate(c), rects = range ? range.getClientRects() : [];
         for (var k = 0; k < rects.length && nw < 400; k++) {
@@ -629,6 +765,28 @@
     fab.style.bottom = bottom + 'px';
     sayBox.style.bottom = (bottom + 60) + 'px';
   }
+  // A page that keeps changing (a ticker, a feed) is not chased: after three busy spells in a row the markers
+  // are put away and comments show in the list only, until the page has been still for a while.
+  var churn = { n: 0, since: Date.now(), bad: 0, off: false }, placing = null;
+  function changed() {
+    pageText = null; epoch++; churn.n++;
+    if (!churn.off && !placing) placing = setTimeout(function () { placing = null; queueSync(); }, 200);
+  }
+  function tick() {
+    var now = Date.now();
+    if (!window.MutationObserver) { pageText = null; epoch++; }
+    if (now - churn.since >= 2000) { churn.bad = churn.n > 80 ? churn.bad + 1 : 0; churn.off = churn.bad >= 3; churn.n = 0; churn.since = now; }
+    if (SITE) {
+      checkPage();
+      seekStep();
+      if (!churn.off && !ui.mode) {
+        var differs = false;
+        comments.forEach(function (c) { var f = here(c) ? foundNow(c) : c.ok !== false; if (f !== (c.ok !== false)) { c.ok = f; differs = true; } });
+        if (differs) persist();
+      }
+    }
+    sync(); dock();
+  }
   var queued = false;
   function queueSync() {
     if (queued) return;
@@ -673,11 +831,12 @@
     wbtn.style.top = Math.max(8, Math.min(innerHeight - 56, top)) + 'px';
   }
   var offering = null;
-  document.addEventListener('selectionchange', function () { clearTimeout(offering); offering = setTimeout(offer, 150); });
+  listen(document, 'selectionchange', function () { clearTimeout(offering); offering = setTimeout(offer, 150); });
 
   function startDraft(d) {
     ui.wasOpen = ui.open;
     ui.mode = null; ui.hover = null;
+    if (SITE && !d.id) d.page = pageRecord();
     ui.draft = d; ui.view = 'edit'; ui.open = true;
     render();
     var box = root.getElementById('fb-comment');
@@ -686,6 +845,8 @@
   function commentOnWords() {
     var range = pickedRange(), span = range ? spanOf(range) : null, page = readPage();
     wbtn.style.display = 'none';
+    var held = range && range.commonAncestorContainer, inside = held && (held.nodeType === 1 ? held : held.parentElement);
+    if (!span && inside && inside.closest(PRIVATE + ', textarea, select, ' + EDITABLE)) return say('Those words are private or were typed in, so they are not copied. Use "Point at something" to comment on that part.', 8000);
     if (!span) return say('Those words could not be picked up. Try "Point at something" instead.', 7000);
     if (span.to - span.from > MOST_WORDS) return say('That is a lot of words for one comment. Choose a sentence or a paragraph at a time.', 7000);
     var common = range.commonAncestorContainer, el = blockOf(common.nodeType === 1 ? common : common.parentElement) || document.body;
@@ -822,18 +983,18 @@
     else if (e.type === 'click') pick(thingFrom(e.target));   // a click made without a pointer
   }
   ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'submit'].forEach(function (type) {
-    window.addEventListener(type, guard, true);
+    listen(window, type, guard, true);
   });
-  window.addEventListener('pointermove', function (e) {
+  listen(window, 'pointermove', function (e) {
     if (ui.mode === 'area' && ui.drag && !ui.drag.keys) { ui.drag.x1 = e.clientX; ui.drag.y1 = e.clientY; queueSync(); return; }
     if (ui.mode !== 'point' || ours(e)) return;
     var el = thingAt(e.clientX, e.clientY);
     if (el !== ui.hover) { ui.hover = el; ui.walk = -1; queueSync(); }
   }, true);
-  window.addEventListener('pointercancel', function () { down = null; if (ui.drag && !ui.drag.keys) { ui.drag = null; queueSync(); } }, true);
+  listen(window, 'pointercancel', function () { down = null; if (ui.drag && !ui.drag.keys) { ui.drag = null; queueSync(); } }, true);
   // A finger drawing a box must not also scroll the page. Only while a box is being drawn: at every other
   // moment the page scrolls as it always does.
-  window.addEventListener('touchmove', function (e) {
+  listen(window, 'touchmove', function (e) {
     if (ui.mode === 'area' && ui.drag && !ui.drag.keys && e.touches.length === 1 && e.cancelable) e.preventDefault();
   }, { capture: true, passive: false });
   // Drawing by keyboard: the first arrow key puts a box in the middle of the window; arrows move it, and with
@@ -864,7 +1025,7 @@
     });
     return out;
   }
-  window.addEventListener('keydown', function (e) {
+  listen(window, 'keydown', function (e) {
     if (ui.mode) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); stopMode(true); return; }
       if (ui.mode === 'area') {
@@ -920,7 +1081,10 @@
       comments.forEach(function (c) { if (c.id === d.id) { c.comment = text; c.suggested = instead; c.edited = now; } });
     } else {
       d.id = newId(); d.comment = text; d.suggested = instead; d.time = now; d.edited = ''; d.width = window.innerWidth;
-      comments.push(d);
+      // on a website a page's comments stand together, pages in the order they were first commented on
+      var after = -1;
+      if (SITE) { d.ok = true; comments.forEach(function (c, i) { if (c.page.path === d.page.path) after = i; }); }
+      if (after >= 0) comments.splice(after + 1, 0, d); else comments.push(d);
     }
     persist();
     ui.sel = d.id; ui.draft = null; ui.view = 'list'; ui.wasOpen = true;
@@ -946,37 +1110,70 @@
       way('Highlight an area', '', function () { startMode('area'); })));
     out.push(way('Point at something', 'Then click or tap a picture, a button or any part of the page.', function () { startMode('point'); }));
     out.push(way('About the whole page', 'For anything that is not about one spot.', function () { startDraft({ kind: 'page', thing: null, comment: '', suggested: '' }); }));
-    if (!n) { out.push(h('p', { class: 'small', text: 'Nothing is sent anywhere until you choose to send it. Your comments stay on this device.' })); return out; }
-    out.push(h('h3', { text: 'Your comments (' + n + ')' }));
-    out.push(h('ol', {}, comments.map(function (c, i) {
-      var found = c.kind === 'page' || (c.kind === 'words' ? !!locate(c) : c.kind === 'area' ? true : !!findThing(c.thing));
-      var item = h('li', { class: 'item' + (c.id === ui.sel ? ' sel' : ''), id: 'c-' + c.id },
-        h('button', { class: 'about', type: 'button', 'aria-label': 'Comment ' + (i + 1) + '. Show on the page: ' + about(c), onclick: function () { showPlace(c); } },
-          h('span', { class: 'num', text: String(i + 1) }), h('span', { text: about(c) })),
-        found ? null : h('p', { class: 'small', text: 'This can no longer be found on the page. Your comment is still kept.' }),
-        c.kind === 'area' && !areaBox(c).sure ? h('p', { class: 'small', text: 'The page has changed here, so the box may not be in quite the right place. Your comment is still kept.' }) : null,
-        c.comment ? h('p', { class: 'said', text: c.comment }) : null,
-        c.suggested ? h('p', { class: 'said' }, h('strong', { text: 'Should say instead: ' }), c.suggested) : null);
-      if (ui.asking === c.id) {
-        add(item, h('div', { class: 'row' }, h('span', { text: 'Delete this comment?' }),
-          h('button', { class: 'ghost', type: 'button', id: 'fb-yes', text: 'Yes, delete', onclick: function () {
-            comments = comments.filter(function (x) { return x !== c; });
-            ui.asking = null; persist(); say('Comment deleted.'); render(); heading.focus();
-          } }),
-          h('button', { class: 'ghost', type: 'button', text: 'Keep', onclick: function () { ui.asking = null; render(); } })));
-      } else {
-        add(item, h('div', { class: 'row' },
-          h('button', { class: 'ghost', type: 'button', text: 'Edit', 'aria-label': 'Edit comment ' + (i + 1), onclick: function () {
-            ui.wasOpen = true; ui.sel = c.id;
-            startDraft({ id: c.id, kind: c.kind, quote: c.quote, thing: c.thing, area: c.area, comment: c.comment, suggested: c.suggested });
-          } }),
-          h('button', { class: 'ghost', type: 'button', text: 'Delete', 'aria-label': 'Delete comment ' + (i + 1), onclick: function () {
-            ui.asking = c.id; render(); var yes = root.getElementById('fb-yes'); if (yes) yes.focus();
-          } })));
-      }
-      return item;
-    })));
+    if (!n) { out.push(h('p', { class: 'small', text: 'Nothing is sent anywhere until you choose to send it. Your comments stay on this device.' })); out.push(stopper()); return out; }
+    var mine = [], away = {}, order = [];
+    comments.forEach(function (c, i) {
+      if (here(c)) return mine.push(itemFor(c, i));
+      if (!away[c.page.path]) { away[c.page.path] = []; order.push(c.page); }
+      away[c.page.path].push(itemFor(c, i));
+    });
+    out.push(h('h3', { text: SITE ? 'On this page (' + mine.length + ')' : 'Your comments (' + n + ')' }));
+    out.push(mine.length ? h('ol', {}, mine) : h('p', { class: 'small', text: 'No comments on this page yet.' }));
+    if (order.length) {
+      out.push(h('h3', { text: 'On other pages (' + (n - mine.length) + ')' }));
+      if (BOOKMARK) out.push(h('p', { class: 'small', text: 'After you go to another page, press your feedback bookmark again to bring this back.' }));
+      order.forEach(function (p) { out.push(h('h4', { text: p.title || p.path })); out.push(h('ol', {}, away[p.path])); });
+    }
+    out.push(stopper());
     return out;
+  }
+  // "Stop giving feedback": only where the tool was switched on by a link or a bookmark, and so can be switched off.
+  function stopper() {
+    if (!INVITED && !BOOKMARK) return null;
+    if (ui.asking !== 'stop') {
+      return h('div', { class: 'stop' }, h('button', { class: 'ghost', type: 'button', id: 'fb-stop', text: 'Stop giving feedback', onclick: function () {
+        ui.asking = 'stop'; render(); var yes = root.getElementById('fb-stop-yes'); if (yes) { yes.scrollIntoView({ block: 'nearest' }); yes.focus(); }
+      } }));
+    }
+    return h('div', { class: 'stop' },
+      h('p', { text: 'Stop giving feedback? The button goes away. ' + (comments.length ? 'Your ' + count(comments.length) + ' stay on this device: ' : 'To carry on later, ') +
+        (BOOKMARK ? 'press your feedback bookmark again' : 'open your feedback link again') + (comments.length ? ' to carry on or to send them.' : '.') }),
+      h('div', { class: 'row' },
+        h('button', { class: 'ghost', type: 'button', id: 'fb-stop-yes', text: 'Yes, stop', onclick: function () { stopAll(); } }),
+        h('button', { class: 'ghost', type: 'button', text: 'Carry on', onclick: function () { ui.asking = null; render(); heading.focus(); } })));
+  }
+  function itemFor(c, i) {
+    var onPage = here(c), found = onPage ? c.kind === 'page' || (c.kind === 'words' ? !!locate(c) : c.kind === 'area' ? true : !!findThing(c.thing)) : true;
+    var num = h('span', { class: 'num', text: String(i + 1) }), what = h('span', { text: about(c) });
+    var item = h('li', { class: 'item' + (c.id === ui.sel ? ' sel' : ''), id: 'c-' + c.id },
+      onPage ? h('button', { class: 'about', type: 'button', 'aria-label': 'Comment ' + (i + 1) + '. Show on the page: ' + about(c), onclick: function () { showPlace(c); } }, num, what)
+        // a link to the comment's own page; that page is told which comment to show when it opens
+        : h('a', { class: 'about', href: ROOT + c.page.path, 'aria-label': 'Comment ' + (i + 1) + '. Go to its page: ' + about(c), onclick: function () {
+          try { sessionStorage.setItem(GOTO, c.id); } catch (e) { /* it still goes to the page */ }
+          soon();
+        } }, num, what),
+      found ? null : h('p', { class: 'small', text: 'This can no longer be found on the page. Your comment is still kept.' }),
+      onPage && c.kind === 'area' && !areaBox(c).sure ? h('p', { class: 'small', text: 'The page has changed here, so the box may not be in quite the right place. Your comment is still kept.' }) : null,
+      c.comment ? h('p', { class: 'said', text: c.comment }) : null,
+      c.suggested ? h('p', { class: 'said' }, h('strong', { text: 'Should say instead: ' }), c.suggested) : null);
+    if (ui.asking === c.id) {
+      add(item, h('div', { class: 'row' }, h('span', { text: 'Delete this comment?' }),
+        h('button', { class: 'ghost', type: 'button', id: 'fb-yes', text: 'Yes, delete', onclick: function () {
+          comments = comments.filter(function (x) { return x !== c; });
+          ui.asking = null; persist(); say('Comment deleted.'); render(); heading.focus();
+        } }),
+        h('button', { class: 'ghost', type: 'button', text: 'Keep', onclick: function () { ui.asking = null; render(); } })));
+    } else {
+      add(item, h('div', { class: 'row' },
+        h('button', { class: 'ghost', type: 'button', text: 'Edit', 'aria-label': 'Edit comment ' + (i + 1), onclick: function () {
+          ui.wasOpen = true; ui.sel = c.id;
+          startDraft({ id: c.id, kind: c.kind, quote: c.quote, thing: c.thing, area: c.area, comment: c.comment, suggested: c.suggested });
+        } }),
+        h('button', { class: 'ghost', type: 'button', text: 'Delete', 'aria-label': 'Delete comment ' + (i + 1), onclick: function () {
+          ui.asking = c.id; render(); var yes = root.getElementById('fb-yes'); if (yes) yes.focus();
+        } })));
+    }
+    return item;
   }
   function editView() {
     var d = ui.draft, err = h('p', { class: 'err', role: 'alert' });
@@ -1005,7 +1202,10 @@
     var tell = function (text, good) { result.textContent = text; result.className = 'note' + (good ? ' done' : ''); result.style.display = ''; result.scrollIntoView({ block: 'nearest' }); };
     var preview = h('pre', { tabindex: '0' });
     var hold = h('div');
-    return [h('p', { text: 'You have ' + count(comments.length) + '. Save them as a file, then send that file back to whoever sent you this page.' }),
+    var spread = SITE ? pagesListed().length : 1;
+    return [h('p', { text: SITE ? 'You have ' + count(comments.length) + (spread > 1 ? ' on ' + spread + ' pages' : '') + '. Save them as one file, then send that file to whoever asked for your feedback.'
+      : 'You have ' + count(comments.length) + '. Save them as a file, then send that file back to whoever sent you this page.' }),
+      SITE ? h('p', { class: 'small', id: 'fb-privacy', text: 'The file quotes words from the pages you commented on. It never holds anything typed into a form. Nothing is sent until you send the file yourself.' }) : null,
       h('label', {}, 'Your name (optional)', name),
       h('div', { class: 'stack' },
         h('button', { class: 'primary', type: 'button', id: 'fb-save', text: 'Save feedback file', onclick: function () { saveFile(tell); } }),
@@ -1024,23 +1224,62 @@
   function typed(text) { return String(text).replace(/\r?\n/g, '\n   | '); }
   // What goes into the file's data for one comment. `found` is whether its place was still on the page when saved.
   function exported(c, i) {
-    var el = c.kind === 'thing' ? findThing(c.thing) : null, t = c.thing ? cleanThing(c.thing) : null, area = c.kind === 'area' ? cleanArea(c.area) : null;
+    var on = here(c);   // a comment made on another page of the site is written as it was last seen there
+    var el = on && c.kind === 'thing' ? findThing(c.thing) : null, t = c.thing ? cleanThing(c.thing) : null, area = c.kind === 'area' ? cleanArea(c.area) : null;
     if (el) t.place = placeOf(el);
-    if (area && areaBox(c).sure) area.on_page = within(areaBox(c), wholePage());   // where it is now
-    return { area: area, id: c.id, number: i + 1, kind: c.kind, quote: c.kind === 'words' ? c.quote : null, before: c.kind === 'words' ? c.before : null,
+    if (on && area && areaBox(c).sure) area.on_page = within(areaBox(c), wholePage());   // where it is now
+    if (!on) {
+      return { area: area, id: c.id, number: i + 1, kind: c.kind, page: c.page.path, quote: c.kind === 'words' ? c.quote : null, before: c.kind === 'words' ? c.before : null,
+        after: c.kind === 'words' ? c.after : null, thing: t, comment: c.comment, suggested: c.suggested || '', time: c.time, edited: c.edited || null,
+        window_width: c.width || null, found: c.ok !== false };
+    }
+    return { area: area, page: SITE ? c.page.path : undefined, id: c.id, number: i + 1, kind: c.kind, quote: c.kind === 'words' ? c.quote : null, before: c.kind === 'words' ? c.before : null,
       after: c.kind === 'words' ? c.after : null, thing: t, comment: c.comment, suggested: c.suggested || '', time: c.time, edited: c.edited || null,
       window_width: c.width || null, found: c.kind === 'page' ? true : c.kind === 'words' ? !!locate(c) : c.kind === 'area' ? areaBox(c).sure : !!el };
   }
   // Where the page lives, when it is on the web: the site and the path only, never what follows a "?" or "#"
   // (which can hold private things), and never the place of a file on the person's own computer.
   function address() { return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : ''; }
+  // On a website: each page that has comments, in the order the comments are written in.
+  function pagesListed() {
+    var seen = {}, out = [];
+    comments.forEach(function (c) {
+      var p = c.page;
+      if (!seen[p.path]) out.push(seen[p.path] = { path: p.path, title: p.title, id: p.id || null, file: p.file, address: addressOf(p) || null, revision: p.revision || null, comments: 0 });
+      seen[p.path].comments++;
+    });
+    return out;
+  }
   function data() {
-    return { format: 'mockup-feedback', version: VERSION,
+    var out = { format: 'mockup-feedback', version: SITE ? 2 : VERSION,
       page: { id: PAGE_ID, title: pageTitle(), file: FILE, address: address() || null, revision: meta('mockup-feedback-version') || null },
       reviewer: reviewer, saved: new Date().toISOString(), window: { width: window.innerWidth, height: window.innerHeight },
       comments: comments.map(exported) };
+    if (SITE) { out.site = { name: SITE_NAME || null, root: WEB ? ROOT : null }; out.pages = pagesListed(); }
+    return out;
+  }
+  function aboutLine(c) { return c.kind === 'page' ? 'the whole page' : c.kind === 'words' ? 'the words "' + typed(c.quote) + '"' : c.kind === 'area' ? c.area.description : c.thing.description; }
+  function readableSite() {
+    var now = new Date(), pages = pagesListed(), n = 0, lines = ['FEEDBACK ON A WEBSITE', ''].concat(WEB ? ['Site:  ' + ROOT] : [], [
+      'From:  ' + (reviewer || '(no name given)'),
+      'Saved: ' + now.getDate() + ' ' + MONTHS[now.getMonth()] + ' ' + now.getFullYear() + ', ' + pad(now.getHours()) + ':' + pad(now.getMinutes()),
+      'Comments: ' + comments.length + ', on ' + pages.length + (pages.length === 1 ? ' page' : ' pages'), '']);
+    pages.forEach(function (p) {
+      lines.push('PAGE: ' + (p.title || p.file) + ' (' + p.path + ')', '');
+      comments.forEach(function (c) {
+        if (c.page.path !== p.path) return;
+        lines.push((++n) + '. About ' + aboutLine(c));
+        if (c.kind === 'words' && c.thing && c.thing.description) lines.push('   (in ' + c.thing.description + ')');
+        if (c.kind === 'area' && c.area.words) lines.push('   (it holds the words "' + clip(c.area.words, 120) + '")');
+        if (c.comment) lines.push('   Comment: ' + typed(c.comment));
+        if (c.suggested) lines.push('   Should say instead: ' + typed(c.suggested));
+        lines.push('');
+      });
+    });
+    return lines;
   }
   function readable() {
+    if (SITE) return readableSite();
     var now = new Date(), lines = ['FEEDBACK ON A PAGE', '',
       'Page:  ' + pageTitle() + ' (' + FILE + ')'].concat(address() ? ['At:    ' + address()] : [], [
       'From:  ' + (reviewer || '(no name given)'),
@@ -1066,6 +1305,7 @@
   }
   function slug(s) { return tidy(s).toLowerCase().replace(/[^a-z0-9À-￿]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, ''); }
   function fileName() {
+    if (SITE) return ['feedback', slug(SITE_NAME || location.hostname) || 'site', slug(reviewer), day(new Date())].filter(Boolean).join('-') + '.txt';
     return ['feedback', slug(document.title) || slug(FILE.replace(/\.[a-z0-9]+$/i, '')) || 'page', slug(reviewer), day(new Date())].filter(Boolean).join('-') + '.txt';
   }
   function saveFile(tell) {
@@ -1098,9 +1338,9 @@
   function mailLink() {
     var full = fileText(), plain = readable().join('\n'), name = fileName(), whole = full.length <= MAIL_FITS;
     var bodyText = whole ? full : plain.length <= MAIL_FITS ? plain + '\n(The full details are in the feedback file, ' + name + '. Please attach it.)'
-      : 'My feedback on "' + pageTitle() + '" is in the attached file, ' + name + '.';
-    return { whole: whole, href: 'mailto:' + encodeURIComponent(meta('mockup-feedback-email')).replace(/%40/g, '@') +
-      '?subject=' + encodeURIComponent('Feedback on ' + pageTitle()) + '&body=' + encodeURIComponent(bodyText) };
+      : 'My feedback on "' + (SITE ? location.host || pageTitle() : pageTitle()) + '" is in the attached file, ' + name + '.';
+    return { whole: whole, href: 'mailto:' + encodeURIComponent(meta('mockup-feedback-email') || opt('email') || '').replace(/%40/g, '@') +
+      '?subject=' + encodeURIComponent('Feedback on ' + (SITE ? location.host || pageTitle() : pageTitle())) + '&body=' + encodeURIComponent(bodyText) };
   }
   function sendMail(tell) {
     var link = mailLink();
@@ -1173,21 +1413,54 @@
     find: function (list) { return (Array.isArray(list) ? list : []).map(whereNow); },   // where comments read from a file are now
     clear: function () { comments = []; ui.sel = null; ui.draft = null; ui.view = 'list'; persist(); render(); },
     open: function () { openPanel(); },
-    close: function () { closePanel(); }
+    close: function () { closePanel(); },
+    toggle: function () { if (ui.open) closePanel(); else openPanel(); },                // what pressing the bookmark again does
+    site: SITE,                                                                          // true on a website: comments are kept for every page
+    page: function () { return PAGE ? PAGE.path : null; },
+    stop: function () { stopAll(); }
   };
+
+  // Take the tool off the page altogether, and forget that this browser was asked. Comments already made are
+  // kept in the browser, so opening the link again carries on where the person left off.
+  function stopAll() {
+    if (INVITED) { try { localStorage.removeItem(FLAG); } catch (e) { /* nothing was kept */ } }
+    heard.forEach(function (x) { x[0].removeEventListener(x[1], x[2], x[3]); });
+    heard = [];
+    clearInterval(timer); clearTimeout(placing); clearTimeout(sayTimer); clearTimeout(offering);
+    if (watcher) watcher.disconnect();
+    if (host.parentNode) host.parentNode.removeChild(host);
+    try { delete window.__mockupFeedback; } catch (e) { window.__mockupFeedback = undefined; }
+  }
 
   function start() {
     restore();
     document.documentElement.appendChild(host);
     // the page's words are read once and read again only when the page changes
-    if (window.MutationObserver) new MutationObserver(function () { pageText = null; epoch++; }).observe(document.body, { subtree: true, childList: true, characterData: true });
-    window.addEventListener('scroll', queueSync, true);
-    window.addEventListener('resize', function () { dock(); queueSync(); });
-    setInterval(function () { if (!window.MutationObserver) { pageText = null; epoch++; } sync(); dock(); }, 500);   // menus, pop-ups and bars that appear later
+    // (the page's body only: the tool's own element stands outside it, so the tool never watches itself)
+    if (window.MutationObserver) { watcher = new MutationObserver(changed); watcher.observe(document.body, { subtree: true, childList: true, characterData: true }); }
+    listen(window, 'scroll', queueSync, true);
+    listen(window, 'resize', function () { dock(); queueSync(); });
+    timer = setInterval(tick, 500);   // menus, pop-ups and bars that appear later; and, on a website, a page that became another
+    if (SITE) {
+      // a page that changes its address without loading again: looked for after anything that could have caused it.
+      // The site's own history functions are left untouched.
+      ['popstate', 'hashchange'].forEach(function (type) { listen(window, type, soon); });
+      listen(window, 'click', soon, true);
+      // comments added in another tab of the same site
+      listen(window, 'storage', function (e) { if (e.key === KEY && !(ui.open && ui.view === 'edit')) { restore(); render(); } });
+      seekStart();
+    }
     // with nowhere to keep them, comments not yet saved to a file would be lost without a word
-    window.addEventListener('beforeunload', function (e) { if (!storeOK && comments.length) { e.preventDefault(); e.returnValue = ''; } });
+    listen(window, 'beforeunload', function (e) { if (!storeOK && comments.length) { e.preventDefault(); e.returnValue = ''; } });
     render();
+    if (getComputedStyle(fab).position !== 'fixed') {
+      // only in a browser without constructed stylesheets, on a site whose policy also refuses a <style> element
+      fab.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2;padding:12px 18px;border:2px solid #fff;border-radius:999px;background:#111827;color:#fff;font:600 16px system-ui,sans-serif';
+      if (window.console) console.warn('mockup-feedback: this site\'s Content-Security-Policy blocked the tool\'s styles. Allow them with style-src \'unsafe-inline\', or put the page\'s nonce on the script tag.');
+    }
+    if (BOOKMARK) say('Press "Give feedback" to comment on this page.', 6000);
+    seekStep();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  if (document.readyState === 'loading') listen(document, 'DOMContentLoaded', start);
   else start();
 })();

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join the library</title><link rel="stylesheet" href="/site.css"></head>
+<body>
+<header><nav><a href="/">Home</a> <a href="/join.html">Join</a> <a href="/app" id="to-app">What is on</a></nav></header>
+<main>
+<h1>Join the library</h1>
+<p>Fill this in and collect your card from the desk.</p>
+<form id="join" action="/nowhere" method="post">
+<label>Your email <input type="email" name="email" id="email"></label>
+<label>Choose a password <input type="password" name="password" id="password"></label>
+<label>Anything we should know <textarea name="notes" id="notes"></textarea></label>
+<button type="submit">Send my details</button>
+</form>
+<h2>Your card</h2>
+<div class="card" id="card" data-feedback-private>
+<p>Card number <strong>4471-9920</strong></p>
+<p>Books out: The Salt Path</p>
+</div>
+<p>Lost your card? Ask at the desk.</p>
+</main>
+<script src="/mockup-feedback.js" data-feedback="invited"></script>
+</body></html>

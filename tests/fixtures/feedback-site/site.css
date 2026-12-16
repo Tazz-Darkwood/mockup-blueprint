@@ -1,0 +1,8 @@
+/* A small site for trying the feedback button on pages that are served, not opened from a folder. */
+body { font: 17px/1.6 Georgia, serif; margin: 0; color: #1d1d1b; }
+/* a reset of the heavy-handed kind some sites carry: the tool must not be moved or restyled by it */
+div { margin: 0 !important; position: static !important; }
+header, main { max-width: 700px; margin: 0 auto; padding: 16px 24px; }
+nav a { margin-right: 16px; }
+label { display: block; margin: 0 0 12px; }
+.card { border: 1px solid #999; padding: 12px; }

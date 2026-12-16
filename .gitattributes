@@ -3,3 +3,5 @@
 * text=auto eol=lf
 *.png binary
 *.woff2 binary
+# An email as a mail program saved it, used by the feedback-read test: its Windows line endings are part of what is tested.
+tests/fixtures/feedback-read/sam-in-a-reply.eml -text
