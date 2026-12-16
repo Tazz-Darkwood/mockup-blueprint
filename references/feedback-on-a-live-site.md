@@ -52,7 +52,6 @@ giving feedback** at the bottom of the panel. `?feedback=off` switches it off to
 | `data-feedback-key="willow"` | The link must then end `?feedback=willow`. This keeps the button from people who guess the link. **It is a courtesy, not security**: the word is in the page's source for anyone who looks. |
 | `data-feedback-site="shop"` | Keeps this site's comments apart from another site served from the same address (two projects under one domain). |
 | `data-feedback-keep-query` | Say this when the part of an address after `?` decides which page is shown (`/item?id=7`). Without it, everything after `?` is left out of what is recorded. |
-| `data-feedback-email="you@example.org"` | Where the reviewer's **Send by email** button sends to. |
 | `data-feedback="on"` | Show the button to everyone, with no link needed. Only for a test copy of a site. |
 
 To keep a part of a page out of feedback altogether, mark it:
@@ -71,7 +70,8 @@ its words are copied.
 3. They move round the site as usual. The button's number counts their comments on the whole site. The panel
    lists this page's comments first, then **On other pages**: each of those is a link back to its page, which
    scrolls to the place and marks it.
-4. **Finish and send**, then **Save feedback file**. One small text file covers every page. They send it to you.
+4. **Finish and send**, then **Save feedback file**. One small text file covers every page. They send it to you
+   however they like. (**Copy the text instead** puts the same thing on the clipboard, to paste into a message.)
 
 A site that changes page without loading again (a single-page app, HTMX swaps) is followed: each address
 counts as its own page.

@@ -7,13 +7,12 @@
    or paste it inline at the end of the page. It works on a page opened from a folder.
 
    It makes no network request of any kind. Comments are kept in this browser (localStorage) until the
-   person saves, copies or emails them. It never changes the page: everything it draws is inside one
+   person saves or copies them. It never changes the page: everything it draws is inside one
    shadow root, on one element placed after <body>.
 
    Optional, in the page's <head>:
      <meta name="mockup-feedback-id" content="...">       a lasting name for this page (else file name + title)
      <meta name="mockup-feedback-version" content="...">  which revision of the page this is
-     <meta name="mockup-feedback-email" content="...">    where the Email button should send to
 
    ON A WORKING WEBSITE (see references/feedback-on-a-live-site.md). Put these on the script tag:
      data-feedback="invited"        the tool does nothing at all (no button, no listeners) until a person opens
@@ -26,7 +25,6 @@
      data-feedback-site="name"      keep this site's comments apart from another site at the same address.
      data-feedback-keep-query       the part of an address after "?" names the page here (it is left out
                                     of every recorded address otherwise).
-     data-feedback-email="a@b.c"    where the Email button should send to.
    Comments are then kept for the whole site, each with the page it was made on; the panel lists the other
    pages' comments as links, and one feedback file covers every page. Pages that change without loading
    again (single-page apps) are noticed. On any page, and in every mode, the tool never reads what has been
@@ -89,7 +87,6 @@
   var BEGIN = '-----BEGIN MOCKUP FEEDBACK DATA-----', END = '-----END MOCKUP FEEDBACK DATA-----';
   var MOST_WORDS = 1200;    // more characters than this in one highlight is a section, not a phrase
   var MOST_TYPED = 4000;    // longest comment
-  var MAIL_FITS = 1500;     // more than this in a mailto: link may be cut short by the mail program
 
   // ---------------------------------------------------------------- small helpers
 
@@ -1209,8 +1206,7 @@
       h('label', {}, 'Your name (optional)', name),
       h('div', { class: 'stack' },
         h('button', { class: 'primary', type: 'button', id: 'fb-save', text: 'Save feedback file', onclick: function () { saveFile(tell); } }),
-        h('button', { class: 'ghost', type: 'button', id: 'fb-copy', text: 'Copy the text instead', onclick: function () { copyText(tell, hold); } }),
-        h('button', { class: 'ghost', type: 'button', id: 'fb-mail', text: 'Send by email instead', onclick: function () { sendMail(tell); } })),
+        h('button', { class: 'ghost', type: 'button', id: 'fb-copy', text: 'Copy the text instead', onclick: function () { copyText(tell, hold); } })),
       result, hold,
       h('details', { ontoggle: function () { preview.textContent = readable().join('\n'); } }, h('summary', { text: 'See what will be sent' }), preview),
       h('button', { class: 'ghost', type: 'button', text: 'Back to my comments', onclick: function () { ui.view = 'list'; render(); heading.focus(); } })];
@@ -1318,39 +1314,21 @@
       a.click();
       setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 10000);
       tell('Saved as ' + name + ', most likely in your Downloads folder. Send this file back to whoever sent you the page.', true);
-    } catch (e) { tell('This browser would not save a file. Use "Copy the text instead", then paste it into an email or message.'); }
+    } catch (e) { tell('This browser would not save a file. Use "Copy the text instead", then paste it into a message to whoever sent you the page.'); }
   }
   function copyText(tell, hold) {
     var text = fileText();
-    var done = function () { tell('Copied. Paste it into an email or message to whoever sent you the page.', true); };
+    var done = function () { tell('Copied. Paste it into a message to whoever sent you the page.', true); };
     var byHand = function () {
       hold.textContent = '';
       var t = hold.appendChild(h('textarea', { readonly: '', 'aria-label': 'Your feedback, to copy' }));
       t.value = text; t.focus(); t.select();
       var ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      if (ok) { hold.textContent = ''; done(); } else tell('Copy the text in the box below (it is all selected), then paste it into an email or message.');
+      if (ok) { hold.textContent = ''; done(); } else tell('Copy the text in the box below (it is all selected), then paste it into a message to whoever sent you the page.');
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, byHand);
     else byHand();
-  }
-  // The mail link, and whether everything fitted in it.
-  function mailLink() {
-    var full = fileText(), plain = readable().join('\n'), name = fileName(), whole = full.length <= MAIL_FITS;
-    var bodyText = whole ? full : plain.length <= MAIL_FITS ? plain + '\n(The full details are in the feedback file, ' + name + '. Please attach it.)'
-      : 'My feedback on "' + (SITE ? location.host || pageTitle() : pageTitle()) + '" is in the attached file, ' + name + '.';
-    return { whole: whole, href: 'mailto:' + encodeURIComponent(meta('mockup-feedback-email') || opt('email') || '').replace(/%40/g, '@') +
-      '?subject=' + encodeURIComponent('Feedback on ' + (SITE ? location.host || pageTitle() : pageTitle())) + '&body=' + encodeURIComponent(bodyText) };
-  }
-  function sendMail(tell) {
-    var link = mailLink();
-    try {
-      var a = h('a', { href: link.href });
-      a.style.display = 'none';
-      ui_.appendChild(a); a.click(); a.remove();
-    } catch (e) { /* no mail program: the line below still says what to do */ }
-    tell(link.whole ? 'Your email program should open with your feedback in it. If nothing opens, save the feedback file and send that.'
-      : 'Your email program should open. Your feedback is too long to fit in an email safely, so press "Save feedback file" as well and attach that file to the email.');
   }
 
   // ---------------------------------------------------------------- drawing it all
@@ -1409,7 +1387,6 @@
     data: data,                                                 // the whole of the file's data block
     fileText: fileText,                                         // exactly what "Save feedback file" writes
     fileName: fileName,
-    mailLink: function () { return mailLink().href; },
     find: function (list) { return (Array.isArray(list) ? list : []).map(whereNow); },   // where comments read from a file are now
     clear: function () { comments = []; ui.sel = null; ui.draft = null; ui.view = 'list'; persist(); render(); },
     open: function () { openPanel(); },

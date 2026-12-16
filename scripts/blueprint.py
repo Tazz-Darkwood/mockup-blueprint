@@ -4152,8 +4152,6 @@ def cmd_pack(args):
     out = Path(args.out).resolve() if args.out else page.with_name(page.stem + "-for-feedback.html")
     if out == page:
         die("that would write over the mockup itself: give another name with --out")
-    if args.email and not re.fullmatch(r"[^\s@<>\"',;]+@[^\s@<>\"',;]+\.[^\s@<>\"',;]+", args.email):
-        die(f"{args.email} does not look like an email address")
     raw = page.read_bytes()
     named = re.search(rb"""<meta\b[^>]*\bcharset\s*=\s*["']?\s*([\w\-]+)""", raw[:4096], re.I)
     encoding = named.group(1).decode("ascii").lower() if named else "utf-8"
@@ -4182,9 +4180,8 @@ def cmd_pack(args):
     page_id = (args.id or pack.old.get("mockup-feedback-id") or f"{folder_name}/{page.name}").strip()[:200]
     how = "given with --id" if args.id else "from the line already in the page's <head>" if pack.old.get("mockup-feedback-id") else "made from the folder's name and the file's name"
     version = datetime.date.today().isoformat() + "." + hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
-    email = args.email or pack.old.get("mockup-feedback-email") or ""
     if not args.no_feedback:
-        metas = [("mockup-feedback-id", page_id), ("mockup-feedback-version", version)] + ([("mockup-feedback-email", email)] if email else [])
+        metas = [("mockup-feedback-id", page_id), ("mockup-feedback-version", version)]
         text = put_in_head(text, "".join(f'<meta name="{n}" content="{escape(v, quote=True)}">\n' for n, v in metas))
         tool = script_safe(FEEDBACK_TOOL.read_text(encoding="utf-8"))
         text = put_before_end(text, '<script data-mockup-feedback="tool">\n' + (tool if utf8 else ascii_js(tool)) + "\n</script>\n")
@@ -4204,7 +4201,7 @@ def cmd_pack(args):
     if args.no_feedback:
         print("         One file that opens by itself, without the feedback button (--no-feedback).")
     else:
-        print("         Send this one file. Whoever gets it opens it in their browser, presses \"Give feedback\", saves a feedback file and sends that back.")
+        print("         Whoever gets it opens it in their browser, presses \"Give feedback\", saves a feedback file and sends that back.")
         print("         Read what comes back with: blueprint.py feedback-read FILE --for " + (args.out or out.name))
     if args.zip:
         zipped = out.with_suffix(".zip")
@@ -4214,7 +4211,7 @@ def cmd_pack(args):
             z.writestr("READ ME FIRST.txt", READ_ME.format(name=out.name, internet=note))
         print(f"Zip      {zipped}  ({kb(zipped.stat().st_size)}): the same file with a read-me, for mail systems that block HTML attachments")
     elif not args.no_feedback:
-        print("         Some mail systems block HTML attachments. If that happens, pack again with --zip: it makes a zip with a read-me to send instead.")
+        print("         Send this one file however you like. If a mail system refuses it, pack again with --zip.")
     if size > PACK_BIG:
         print(f"WARNING  {kb(size)} is large: it will be slow to open on a phone, and mail systems often refuse attachments over 20 MB. Smaller pictures would help most.")
     if not args.no_feedback:
@@ -5336,8 +5333,13 @@ def feedback_tool_problems():
             kept = Path(got_file.value.path()).read_text(encoding="utf-8")
             want("the saved file does not carry the person's name and the same comments", "From:  Maria Okafor" in kept and '"reviewer": "Maria Okafor"' in kept and kept.count('"kind"') == 5)
             want("after saving, nothing says what to do with the file", "Send this file back to whoever sent you the page." in page.locator("#fb-result").inner_text())
-            want("the email link does not say to attach the file when the feedback is too long for an email",
-                 "attach" in page.evaluate("decodeURIComponent(__mockupFeedback.mailLink())") and len(page.evaluate("__mockupFeedback.mailLink()")) < 4000)
+            page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+            page.locator("#fb-copy").click()
+            page.wait_for_timeout(300)
+            want("after copying, nothing says to paste it into a message, or what was copied is not the feedback",
+                 "Paste it into a message to whoever sent you the page." in page.locator("#fb-result").inner_text() and page.evaluate("navigator.clipboard.readText()").startswith("FEEDBACK ON A PAGE"))
+            want("the finish step still offers email, or offers anything besides saving and copying: " + repr(page.locator(".stack button").all_inner_texts()),
+                 page.locator(".stack button").all_inner_texts() == ["Save feedback file", "Copy the text instead"] and page.evaluate("typeof __mockupFeedback.mailLink") == "undefined")
             # the page itself is untouched
             want("the tool changed the page's own content", page.evaluate("document.body.innerHTML") == before)
             want("the tool put something into the page besides its one element", page.evaluate("[...document.documentElement.children].map(e => e.localName + '#' + e.id).join()") == "head#,body#,div#mockup-feedback-root")
@@ -5515,7 +5517,7 @@ def pack_problems():
         code, said = run_self(["pack", "page.html"], folder)
         want(f"packing a sound page ended with code {code}: " + said.strip()[-300:], code == 0)
         want("the report does not say the page matches when opened from an empty folder", "it matches the original" in said and "BROKEN" not in said)
-        want("the report does not say to send the one file, or how to get a zip if mail blocks it", "Send this one file." in said and "--zip" in said)
+        want("the report does not say to send the one file, or how to get a zip if mail refuses it", "Send this one file however you like. If a mail system refuses it, pack again with --zip." in said)
         want("the script from the internet is not listed as needing the internet", "Needs the internet" in said and "cdn.example.invalid/lib@1.0/lib.js" in said)
         want("the second page is not listed as left out", "This mockup has other pages: second.html" in said)
         want("the missing picture is not listed", "Not found" in said and "art/gone.png" in said)
@@ -5566,13 +5568,13 @@ def pack_problems():
             browser.close()
         # packed again unchanged, then after the page is revised
         first = meta(text, "version")
-        code, said = run_self(["pack", "page.html", "--no-check", "--zip", "--email", "owner@mending.example"], folder)
+        code, said = run_self(["pack", "page.html", "--no-check", "--zip"], folder)
         text = packed.read_text(encoding="utf-8")
         want("packing the same page twice gave two different versions", meta(text, "version") == first)
         code, said = run_self(["pack", "page.html", "--no-check", "--keep-comments", "--out", "kept.html"], folder)
         want("--keep-comments did not leave the developers' comments in, or the report does not warn that they are there",
              "<!-- DEV NOTE: ask Sam whether the price is final -->" in (folder / "kept.html").read_text(encoding="utf-8") and "They are still in the packed file (--keep-comments)" in said)
-        want("--email did not put the address in the packed file", meta(text, "email") == "owner@mending.example")
+        want("the packed file carries an email address for the tool, which no longer sends email", "mockup-feedback-email" not in text)
         with zipfile.ZipFile(folder / "page-for-feedback.zip") as z:
             want("--zip did not make a zip of the one file and a read-me in plain words", sorted(z.namelist()) == ["READ ME FIRST.txt", "page-for-feedback.html"]
                  and "Give feedback" in z.read("READ ME FIRST.txt").decode("utf-8") and "needs the internet" in z.read("READ ME FIRST.txt").decode("utf-8"))
@@ -6185,7 +6187,6 @@ def main():
     s = sub.add_parser("pack", help="make one HTML file that holds a page, everything it loads from its own folder, and a Give feedback button, to send to someone")
     s.add_argument("page", help="the mockup page; it is never changed")
     s.add_argument("--out", metavar="FILE", help="the file to write (default: <name>-for-feedback.html beside the page)")
-    s.add_argument("--email", metavar="ADDRESS", help="where the tool's 'Send by email' button should send to")
     s.add_argument("--zip", action="store_true", help="also write a zip of the one file with a read-me, for mail systems that block HTML attachments")
     s.add_argument("--no-feedback", action="store_true", help="pack the page into one file without the feedback button")
     s.add_argument("--id", metavar="NAME", help="the page's lasting name, if the one made from its folder and file name will not do")
