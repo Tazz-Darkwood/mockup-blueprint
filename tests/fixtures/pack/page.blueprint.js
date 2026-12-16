@@ -1,0 +1,1 @@
+window.__BLUEPRINT__ = {"version": 1, "project": {"name": "The Mending Table", "summary": "PRIVATE NOTE: ask the client whether they can pay for hosting"}, "screens": [], "questions": [], "elements": {}};

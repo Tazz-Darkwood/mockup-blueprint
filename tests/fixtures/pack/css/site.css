@@ -1,0 +1,5 @@
+@import "more.css";
+/* the font and the picture are named from this stylesheet's folder, not the page's */
+@font-face { font-family: "Pirata"; src: url("../fonts/pirata.woff2") format("woff2"); font-display: block; }
+body { margin: 0; font: 17px/1.6 Georgia, serif; background: #fff url(../art/weave.png); }
+h1 { font-family: "Pirata", serif; }

@@ -1,0 +1,38 @@
+FEEDBACK ON A PAGE
+
+Page:  The Mending Table (page.html)
+From:  (no name given)
+Saved: 16 December 2026, 13:13
+Comments: 2
+
+1. About the heading "Join as a fixer"
+   Comment: should this say volunteer?
+   | fixer sounds odd to me
+
+2. About the whole page
+   Comment: nice and simple
+
+----------------------------------------------------------------
+The rest of this file is the same feedback, written for a computer to read.
+Please leave it as it is.
+-----BEGIN MOCKUP FEEDBACK DATA-----
+{
+ "format": "mockup-feedback",
+ "version": 1,
+ "page": {
+  "id": "mending/page.html",
+  "title": "The Mending Table",
+  "file": "page.html",
+  "address": null,
+  "revision": "2026-12-01.aaaa1111"
+ },
+ "reviewer": "",
+ "saved": "2026-12-16T18:13:00.123Z",
+ "window": {
+  "width": 1100,
+  "height": 800
+ },
+ "comments": [
+  {
+   "area": null,
+   "id": "cmxqg7ojx09y5pv

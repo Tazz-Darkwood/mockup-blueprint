@@ -1031,18 +1031,21 @@
       after: c.kind === 'words' ? c.after : null, thing: t, comment: c.comment, suggested: c.suggested || '', time: c.time, edited: c.edited || null,
       window_width: c.width || null, found: c.kind === 'page' ? true : c.kind === 'words' ? !!locate(c) : c.kind === 'area' ? areaBox(c).sure : !!el };
   }
+  // Where the page lives, when it is on the web: the site and the path only, never what follows a "?" or "#"
+  // (which can hold private things), and never the place of a file on the person's own computer.
+  function address() { return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : ''; }
   function data() {
     return { format: 'mockup-feedback', version: VERSION,
-      page: { id: PAGE_ID, title: pageTitle(), file: FILE, revision: meta('mockup-feedback-version') || null },
+      page: { id: PAGE_ID, title: pageTitle(), file: FILE, address: address() || null, revision: meta('mockup-feedback-version') || null },
       reviewer: reviewer, saved: new Date().toISOString(), window: { width: window.innerWidth, height: window.innerHeight },
       comments: comments.map(exported) };
   }
   function readable() {
     var now = new Date(), lines = ['FEEDBACK ON A PAGE', '',
-      'Page:  ' + pageTitle() + ' (' + FILE + ')',
+      'Page:  ' + pageTitle() + ' (' + FILE + ')'].concat(address() ? ['At:    ' + address()] : [], [
       'From:  ' + (reviewer || '(no name given)'),
       'Saved: ' + now.getDate() + ' ' + MONTHS[now.getMonth()] + ' ' + now.getFullYear() + ', ' + pad(now.getHours()) + ':' + pad(now.getMinutes()),
-      'Comments: ' + comments.length, ''];
+      'Comments: ' + comments.length, '']);
     comments.forEach(function (c, i) {
       lines.push((i + 1) + '. About ' + (c.kind === 'page' ? 'the whole page' : c.kind === 'words' ? 'the words "' + typed(c.quote) + '"' : c.kind === 'area' ? c.area.description : c.thing.description));
       if (c.kind === 'words' && c.thing && c.thing.description) lines.push('   (in ' + c.thing.description + ')');
@@ -1141,6 +1144,24 @@
     sync();
   }
 
+  // For reading feedback back: where a comment taken from a feedback file is on the page as it is now, found
+  // with the same code that finds a person's own comments again. Nothing is kept and nothing is drawn.
+  function whereNow(c) {
+    c = cleanComment(c);
+    if (!c) return null;
+    var el = null, box = null, found = true, span = null;
+    if (c.kind === 'words') {
+      var range = locate(c);
+      found = !!range;
+      if (range) { el = blockOf(range.startContainer.parentElement) || document.body; box = range.getBoundingClientRect(); span = spanOf(range); }
+    } else if (c.kind === 'thing') { el = findThing(c.thing); found = !!el; box = el ? el.getBoundingClientRect() : null; }
+    else if (c.kind === 'area') { box = areaBox(c); found = box.sure; el = findThing(c.thing); }
+    var bp = el ? el.closest('[data-bp]') : null;
+    return { kind: c.kind, found: found, hidden: !!el && !shown(el), path: el ? pathOf(el) : '', tag: el ? el.localName : '',
+      bp: bp ? bp.getAttribute('data-bp') : null, description: el && c.kind !== 'area' ? describe(el) : '', heading: el ? headingNear(el) : '',
+      place: box ? within(box, wholePage()) : null, span: span ? [span.from, span.to] : null };
+  }
+
   // For tests and for other tools. Nothing here is needed to use the button.
   window.__mockupFeedback = {
     version: VERSION,
@@ -1149,6 +1170,7 @@
     fileText: fileText,                                         // exactly what "Save feedback file" writes
     fileName: fileName,
     mailLink: function () { return mailLink().href; },
+    find: function (list) { return (Array.isArray(list) ? list : []).map(whereNow); },   // where comments read from a file are now
     clear: function () { comments = []; ui.sel = null; ui.draft = null; ui.view = 'list'; persist(); render(); },
     open: function () { openPanel(); },
     close: function () { closePanel(); }

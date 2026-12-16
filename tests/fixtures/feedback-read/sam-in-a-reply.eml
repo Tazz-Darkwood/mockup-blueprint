@@ -1,0 +1,112 @@
+Hi, Sam's comments are below, he sent them in the body of his email.
+
+On Tue, 8 Dec 2026 at 10:14, Sam Lee wrote:
+> FEEDBACK ON A PAGE
+> 
+> Page:  The Mending Table (page.html)
+> From:  Sam Lee
+> Saved: 16 December 2026, 13:12
+> Comments: 2
+> 
+> 1. About the words "filler sentence"
+>    (in the paragraph "A second paragraph, with the filler sentence…")
+>    Comment: I agree with whoever said this is dull, and I would go
+> further: the whole paragraph could go, because the heading already says
+> everything that this sentence is trying to say and says it better.
+> 
+> 2. About the heading "Bring it broken, take it home mended"
+>    Comment: love this
+> 
+> ----------------------------------------------------------------
+> The rest of this file is the same feedback, written for a computer to
+> read.
+> Please leave it as it is.
+> -----BEGIN MOCKUP FEEDBACK DATA-----
+> {
+>  "format": "mockup-feedback",
+>  "version": 1,
+>  "page": {
+>   "id": "mending/page.html",
+>   "title": "The Mending Table",
+>   "file": "page.html",
+>   "address": null,
+>   "revision": "2026-12-01.aaaa1111"
+>  },
+>  "reviewer": "Sam Lee",
+>  "saved": "2026-12-16T18:12:58.270Z",
+>  "window": {
+>   "width": 1100,
+>   "height": 800
+>  },
+>  "comments": [
+>   {
+>    "area": null,
+>    "id": "cmxqg7mnetgmeo1",
+>    "number": 1,
+>    "kind": "words",
+>    "quote": "filler sentence",
+>    "before": "e. A second paragraph, with the ",
+>    "after": " again. Join as a fixer We alway",
+>    "thing": {
+>     "description": "the paragraph \"A second paragraph, with the filler
+> sentence…\"",
+>     "path": "body > main:nth-of-type(1) > p:nth-of-type(2)",
+>     "tag": "p",
+>     "text": "A second paragraph, with the filler sentence again.",
+>     "label": "A second paragraph, with the filler sentence again.",
+>     "heading": "Bring it broken, take it home mended",
+>     "bp": null,
+>     "place": {
+>      "x": 18.2,
+>      "y": 21,
+>      "w": 63.6,
+>      "h": 3.4
+>     }
+>    },
+>    "comment": "I agree with whoever said this is dull, and I would go
+> further: the whole paragraph could go, because the heading already says
+> everything that this sentence is trying to say and says it better.",
+>    "suggested": "",
+>    "time": "2026-12-16T18:12:57.577Z",
+>    "edited": null,
+>    "window_width": 1100,
+>    "found": true
+>   },
+>   {
+>    "area": null,
+>    "id": "cmxqg7myhss6ld2",
+>    "number": 2,
+>    "kind": "thing",
+>    "quote": null,
+>    "before": null,
+>    "after": null,
+>    "thing": {
+>     "description": "the heading \"Bring it broken, take it home
+> mended\"",
+>     "path": "body > main:nth-of-type(1) > h1:nth-of-type(1)",
+>     "tag": "h1",
+>     "text": "Bring it broken, take it home mended",
+>     "label": "Bring it broken, take it home mended",
+>     "heading": "",
+>     "bp": null,
+>     "place": {
+>      "x": 18.2,
+>      "y": 5.8,
+>      "w": 63.6,
+>      "h": 6.8
+>     }
+>    },
+>    "comment": "love this",
+>    "suggested": "",
+>    "time": "2026-12-16T18:12:57.977Z",
+>    "edited": null,
+>    "window_width": 1100,
+>    "found": true
+>   }
+>  ]
+> }
+> -----END MOCKUP FEEDBACK DATA-----
+> 
+
+-- 
+Sent from my phone
