@@ -1,6 +1,6 @@
 # Create a new mockup with context
 
-The job when the user wants a new mockup. Read `SKILL.md` first.
+The job when the user wants a new mockup. Read `SKILL.md` and `references/blueprint-basics.md` first.
 
 **What to read, and when.** There is a lot, and not all of it is needed before the first line is drawn.
 
@@ -42,7 +42,7 @@ The rest of the general style guide's notes are a reference for the "Before show
 6. **Before the user sees anything**, run the "Before showing a mockup" list of every guide in the stack (the general guide and the phone guide have one; a feel, purpose or field guide keeps its checks in the last steps of its "Use it properly"), and `audit`. The last item on the general list is the template test: count the template tells and name three things on the page that were made for this site alone. It is the one check no script can do for you and the one users notice first, so do not skip it because everything else passed.
    - The general list asks to compare the page with the last mockup made. That is the most recently changed folder beside this one that holds a mockup of a different site; other versions of this same site (a copy, an attempt the owner turned down) do not count. Look at it side by side to catch a look carried over by habit; take nothing from it.
 
-7. **Show the look, then wait for the user's reaction.** Give them pictures of the page (`try page.html --shot first.png`, `--strips` for a long page, `--phone` for a phone) and say how to open it. Ask what is wrong with the look, in their own words. Do not write the context first (if nobody can be asked, the context so far holds only `project.name`, `project.style` and the questions that record your defaults): people criticise how a page looks before anything else, and context written for a page that is then redrawn is written twice. Fix what they say, as SKILL.md describes for criticism and `references/jobs/revise.md` sets out, and show it again until they are content with the look. Then go on.
+7. **Show the look, then wait for the user's reaction.** Give them pictures of the page (`try page.html --shot first.png`, `--strips` for a long page, `--phone` for a phone) and say how to open it. Ask what is wrong with the look, in their own words. Do not write the context first (if nobody can be asked, the context so far holds only `project.name`, `project.style` and the questions that record your defaults): people criticise how a page looks before anything else, and context written for a page that is then redrawn is written twice. Fix what they say, as `references/jobs/revise.md` sets out, and show it again until they are content with the look. Then go on.
 
 8. **Click through it as each kind of user.** Before writing any context, open the mockup and use it as a visitor, as a signed-in member, and as any other role, at desktop and phone width. The audit checks the markup; only using the page shows that something a role should see is missing or that a button leads nowhere. `try page.html "click #x" "fill #y=text"` carries out a few presses and reports errors, messages and where the focus went.
 

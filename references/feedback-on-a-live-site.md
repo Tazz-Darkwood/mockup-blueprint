@@ -1,5 +1,7 @@
 # Feedback on a working website
 
+Part of the Get feedback job (`jobs/get-feedback.md`). Adding anything to a live site is the owner's decision: show them the line and let them make or approve the change.
+
 The same **Give feedback** button that goes into a packed mockup can sit on a real, working site. Ordinary
 visitors never see it. People you ask for feedback open a special link, comment on as many pages as they
 like, and send you one file.
@@ -77,6 +79,8 @@ A site that changes page without loading again (a single-page app, HTMX swaps) i
 counts as its own page.
 
 ## Reading the file that comes back
+
+`jobs/read-feedback.md` says what to do with the report. The command, from the skill's folder:
 
 ```
 python3 scripts/blueprint.py feedback-read feedback-example-org-maria-2026-12-16.txt --for https://example.org/ --out report.md

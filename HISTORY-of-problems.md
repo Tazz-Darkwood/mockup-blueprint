@@ -651,3 +651,16 @@ Four parts-only mockups came out as distinct as any hand-made style, so the owne
 3. Warm, lantern fair and repair café had the same top. Lettering has a new layer, setting (plain, blocks, banner, two inks), and each recipe now has its own.
 4. The parts' display rules showed every element marked `hidden` (error messages on load); density's base now keeps `[hidden]` hidden. `style css` copies only the licences of the fonts it copies.
 5. Not done yet: the five remakes (tutor, haiku, volunteer, wizard, game page) found about thirty smaller problems in parts and recipes (band colours by counting, plain buttons left browser grey, soft text on tinted papers, a second look `style css` cannot build, and more). They are listed for the next round.
+
+## Version 0.18.0: feedback first (2026-12-16)
+- Status: added
+- Kind: viewer, script, instructions
+
+The owner, on finding the skill again after two months: "The feedback I think should have been the main focus since it would provide the context you need to do the backend if I'm commenting on things ... I want to make it so simple anyone can use it ... and use it with any mockup we have without having to translate and blueprint the whole mockup." An audit agreed: the viewer refused to work without a blueprint, notes could only go on things a developer had tagged, the only way out was the clipboard, and three quarters of the library had become the style system.
+
+1. `assets/mockup-feedback.js`: a Give feedback button for any page, with no blueprint and no tags: highlight words, highlight an area by dragging a box, point at something, or comment on the whole page. Comments are kept in the browser; "Finish and send" saves a feedback file a person can read, with the data a program needs at its end, or copies the text. An email button was built and removed the same day: people send the file themselves.
+2. `pack`: one HTML file with the page's styles, pictures, fonts and scripts inside and the button built in; the blueprint's notes and developers' comments are left out; what needs the internet and what was not included is said plainly; `--zip` for mail systems that refuse HTML.
+3. On a working website: one script line, the button shown only to people who open the site with `?feedback=on`, one list of comments across pages, nothing typed into a form ever recorded; `feedback-bookmark` for sites that cannot be changed (a site with a strict content security policy blocks it).
+4. `feedback-read`: reads returned files, several people's at once and text mangled by a mail reply, says for each comment whether its place is still on the current page, and writes a report. What reviewers typed is kept apart as quotation.
+5. SKILL.md rewritten with feedback first (2,757 words to 1,785); two new jobs, Get feedback and Read feedback; what only blueprint jobs need moved to `references/blueprint-basics.md`.
+6. Not done: the list of a page's parts in the panel; moving the style system to a skill of its own; real phones and mail programs are untried.

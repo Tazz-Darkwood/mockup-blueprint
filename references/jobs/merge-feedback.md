@@ -1,6 +1,8 @@
-# Merge feedback from the viewer
+# Merge feedback from the blueprint viewer
 
-Read `SKILL.md` first.
+Read `SKILL.md` and `references/blueprint-basics.md` first.
+
+This file is about answers typed into a blueprint's own viewer, which need a blueprint and are meant for the owner or a builder. Comments from clients and other reviewers come another way, from the Give feedback button, which works on any page: those arrive as a feedback file and are read with `read-feedback.md`. That file reuses the rules below for words and notes.
 
 People reviewing the mockup in a browser can type answers to questions, notes on elements, and notes on any words of the page (which they select, or tap), then press "Copy". The result starts with `BLUEPRINT FEEDBACK`.
 
@@ -18,7 +20,7 @@ When the user pastes it:
 - When someone other than the person named in `ask` answers, record the answer with `answered_by`. If the question was really for a third person (the client, the maker), say in a `note` that they have not been asked.
 - A question that an answer has made pointless is closed, not answered: set `closed` to the reason. That includes an answer to the question itself that sets it aside ("this is just a test, don't worry about deploying" to "what address should it have?"). When it also overturns something decided earlier, rewrite the section it was about to say what holds now, and keep the earlier decision in the record marked as set aside, with the date and their words, so nobody builds from it.
 - Then look for everything the answer touches: search the context for the question's id and for the thing decided, and bring each mention up to date, including the site's own style guide.
-- A comment on how something looks that arrives in pasted feedback is recorded and, unless it is plain what to do, asked about. The rule in the library section, fix the mockup and record the point in the right layer of the style stack, is for criticism given in conversation, where the user can see the result.
+- A comment on how something looks that arrives in pasted feedback is recorded and, unless it is plain what to do, asked about. The rule in `references/blueprint-basics.md`, fix the mockup and record the point in the right layer of the style stack, is for criticism given in conversation, where the user can see the result.
 - For each `NOTE`, decide whether it changes the context, raises a new question, or is a design comment to pass on. Do not silently drop any.
 - For each `WORDS` entry, somebody marked words on the page. `Old:` is the words as they stood, `Between:` is what stood just before and after them (to tell two places with the same words apart), `Note:` is what they said about them and `New:` is the exact words they want instead. Either of the last two may be missing.
   - Find the place first: the marked part named on the `WORDS` line, then the old words with those surroundings. If the words are in the mockup more than once and the surroundings do not settle which, or the entry says `Where: not found`, or you cannot find them (they may belong to a state the page only shows after something is pressed, or be written by a script), do not guess: ask, quoting the entry.

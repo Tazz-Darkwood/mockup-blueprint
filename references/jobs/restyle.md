@@ -1,6 +1,6 @@
 # Restyle an existing mockup
 
-Read `SKILL.md` first.
+Read `SKILL.md` and `references/blueprint-basics.md` first.
 
 When a mockup already exists and the job is to make it look better with the style stack, not to change what it does.
 

@@ -1,6 +1,6 @@
 # Make a style guide
 
-Read `SKILL.md` first.
+Read `SKILL.md` and `references/blueprint-basics.md` first.
 
 When no recipe there is fits a site and the parts cannot hold the look, or the user asks for a look of their own. Try parts first: most looks are a personality and a pick for each part, written down as a recipe ("Recipes" in `library/style-guide.md`), and need no research. When the research below is needed, what it produces is usually a recipe plus new options or starting points for the parts it found missing; a full feel guide only if the look needs rules the parts cannot hold. A guide made here belongs to the user. It is kept in their own folder outside this skill (`style` prints where), so replacing or updating the skill never touches it, and any later site of the same kind can stack it. Nothing is sent anywhere; the file is theirs to pass on if they want someone else to have it.
 
